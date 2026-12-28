@@ -1,5 +1,7 @@
 # GRPO Roadmap
 
+[在线阅读](https://junxin-w.github.io/GRPO-Roadmap/) · [GRPO 九问](https://junxin-w.github.io/GRPO-Roadmap/methods/grpo/#issues) · [交互式研究树](https://junxin-w.github.io/GRPO-Roadmap/#problems) · [论文目录](https://junxin-w.github.io/GRPO-Roadmap/reading-list/)
+
 从 GRPO 的训练机制出发，分析问题成因，比较不同改进方法。本站保留了 Research Notes 的强化学习栏目，包括 GRPO 九问、9 个研究专题、42 个问题分支、50 篇算法正文和论文目录。
 
 例如，在「优势估计」中选择「C1 同分组信号消失」，可以查看全对或全错时的优势变化，再沿研究树对比引入虚拟奖励、区分全对组掌握程度等方法。
@@ -28,3 +30,5 @@ npm run preview -- --host 127.0.0.1 --port 4389
 | [站点路径](src/site.mjs) | GitHub Pages 项目路径 `/GRPO-Roadmap` |
 
 `npm run build` 会先检查内容结构，再生成 `dist/` 并检查站内链接、资源路径和研究树分支。文中引用的图表和论文来源见各方法页及 [NOTICE](NOTICE)。
+
+推送到 `main` 后，[GitHub Actions](https://github.com/junxin-w/GRPO-Roadmap/actions/workflows/pages.yml) 会自动检查并构建站点。全部检查通过后，GitHub Pages 发布 `dist/` 目录。
