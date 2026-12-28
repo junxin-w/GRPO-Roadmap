@@ -1,0 +1,95 @@
+---
+import ResearchLayout from '../../../../layouts/ResearchLayout.astro';
+import { topics } from '../../../../data/problem-topics';
+import { extensionGroups } from '../../../../data/topic-extensions';
+
+export function getStaticPaths() {
+  return topics.flatMap(topic => {
+    const groups = extensionGroups(topic);
+    return groups.length ? [{params:{topic:topic.slug}, props:{topic, groups}}] : [];
+  });
+}
+const { topic, groups } = Astro.props;
+---
+<ResearchLayout title={topic.title+' · 扩展'} description={'对照'+topic.title+'的原方案，查看后续工作具体调整了什么。'} active="rl-lab">
+  <div class="sheet">
+    <a class="back" href={topic.href}>← 返回{topic.title}</a>
+    <header>
+      <h1>{topic.title}<span>扩展</span></h1>
+      {groups.length > 1 && <nav aria-label="按问题查看">
+        <a href="#" aria-current="true">全部</a>
+        {groups.map(group => <a href={'#'+group.id}>{group.name}</a>)}
+      </nav>}
+    </header>
+    <div class="frame">
+      <table aria-label={topic.title+'的解决方案与扩展方法'}>
+        <colgroup><col style="width:17%"/><col style="width:16%"/><col style="width:25%"/><col/></colgroup>
+        <thead><tr>
+          <th scope="col">原方案</th><th scope="col">扩展方法</th>
+          <th scope="col">要解决什么问题</th><th scope="col">具体怎么改</th>
+        </tr></thead>
+        {groups.map(group => (
+          <tbody data-group={group.id}>
+            <tr class="band"><th scope="rowgroup" colspan="4"><span>{group.id}</span>{group.name}</th></tr>
+            {group.solutions.map(({original, rows}) => rows.map((row,i) => (
+              <tr class="entry">
+                {i === 0 && <td class="original" rowspan={rows.length}><a href={original.href}>{original.name}</a></td>}
+                <th scope="row">
+                  <a class="paper" href={'https://arxiv.org/abs/'+row.paper} target="_blank" rel="noopener noreferrer">
+                    {row.method}<svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="M3 13 13 3M4.5 3H13v8.5"/></svg>
+                  </a>
+                  <small>20{row.paper.slice(0,2)}.{row.paper.slice(2,4)}</small>
+                </th>
+                <td class="issue">{row.question}</td><td>{row.change}</td>
+              </tr>
+            )))}
+          </tbody>
+        ))}
+      </table>
+    </div>
+  </div>
+</ResearchLayout>
+<script>
+  const back = document.querySelector<HTMLAnchorElement>('.sheet .back')!;
+  const groups = Array.from(document.querySelectorAll<HTMLElement>('.sheet [data-group]'));
+  const links = document.querySelectorAll<HTMLAnchorElement>('.sheet nav a');
+  function showGroup() {
+    const active = groups.find(g => g.dataset.group === location.hash.slice(1));
+    for (const g of groups) g.hidden = !!active && active !== g;
+    back.hash = active?.dataset.group ?? '';
+    for (const link of links) {
+      if (link.hash === back.hash) link.setAttribute('aria-current','true');
+      else link.removeAttribute('aria-current');
+    }
+  }
+  addEventListener('hashchange', showGroup);
+  showGroup();
+</script>
+<style>
+  .sheet{max-width:1240px;margin:auto;padding:26px 24px 64px;color:#17284c}
+  .back{color:#536889;font-size:13px}
+  .back:hover,table a:hover{text-decoration:underline;text-underline-offset:4px}
+  header,nav,h1,.paper{display:flex;align-items:center}
+  header{justify-content:space-between;flex-wrap:wrap;gap:18px;margin:12px 0 22px}
+  h1{gap:13px;font-size:29px;font-weight:720;letter-spacing:-.02em}
+  h1 span{font-size:14px;color:#146d5f;background:#e1f5ef;padding:3px 10px;border-radius:7px;font-weight:600}
+  nav{flex-wrap:wrap;gap:3px;border:1px solid #dce4f0;border-radius:11px;padding:4px;background:white;font-size:13px;color:#52617c}
+  nav a{padding:6px 14px;border-radius:7px}
+  nav a:hover{background:#f2f6fc}
+  nav a[aria-current]{background:#304e99;color:white}
+  .frame{overflow:auto;background:white;border:1px solid #d8e2ef;border-radius:16px;box-shadow:0 6px 24px #27365006}
+  table{width:100%;min-width:920px;table-layout:fixed;text-align:left;font-size:14px;line-height:1.8;color:#344660}
+  th,td{padding:17px 20px;vertical-align:top}
+  th{font-weight:600}
+  thead{font-size:13px;color:#435679}
+  thead th{padding-block:14px}
+  tbody tr{border-top:1px solid #e4eaf3}
+  .band th{padding-block:10px;background:linear-gradient(105deg,#edf3ff,#f1f8fa);color:#293e74}
+  .band span{display:inline-block;color:white;font:600 12px ui-monospace,monospace;padding:5px 7px;margin-right:10px;background:#4966ae;border-radius:6px}
+  .entry:hover{background:#f8fbfd}
+  .original{font-weight:600;color:#34539d;background:#f9fbff;border-right:1px solid #e8eef7}
+  .paper{width:fit-content;gap:5px;color:#08705b;font-weight:700}
+  small{font-size:12px;letter-spacing:.03em;font-variant-numeric:tabular-nums;color:#65768b}
+  .issue{color:#223453}
+  @media(max-width:1060px){td,th{padding:14px 12px}}
+</style>

@@ -1,0 +1,23 @@
+---
+import {ALGORITHMS, TRAINING_STAGES, type TrainingStage} from '../data/research';
+interface Props {slug: string}
+const {slug} = Astro.props;
+const changes = ALGORITHMS.find(a => a.slug === slug)?.changes;
+if (!changes) throw new Error('缺少训练环节 ' + slug);
+---
+<div class="stages" aria-label={changes.includes('review') ? '评估环节' : 'GRPO 中调整的环节'}>
+  {Object.entries(TRAINING_STAGES).filter(([key]) => (key !== 'prompt' && key !== 'review') || changes.includes(key as TrainingStage)).map(([key,label]) => (
+    <span class:list={{active:changes.includes(key as TrainingStage)}}>
+      {changes.includes(key as TrainingStage) && <b aria-label="调整">●</b>}{label}
+    </span>
+  ))}
+</div>
+<style>
+  .stages{display:flex;align-items:center;gap:14px;margin:0 0 1.1rem;container-type:inline-size}
+  .stages span{flex:1;position:relative;text-align:center;background:#f4f7fb;color:#53657a;padding:8px 1px;font-size:12px;border-radius:7px;line-height:1.5}
+  .stages span.active{color:#134eac;background:#eaf2ff;box-shadow:inset 0 0 0 1px #afcfff;font-weight:650}
+  .stages b{display:inline-block;font-size:8px;margin-right:5px;vertical-align:2px}
+  .stages span+span:before{content:"";position:absolute;left:-11px;top:calc(50% - 2px);width:5px;height:5px;border-right:1.5px solid #94a3b8;border-top:1.5px solid #94a3b8;transform:rotate(45deg)}
+  @container(max-width:430px){.stages span{font-size:11px;display:grid;align-items:center;justify-content:center;min-height:50px;padding-inline:2px;line-height:1.4;text-wrap:balance}.stages b{display:none}.stages .active{border-bottom:2px solid #4383e0}}
+  @media(max-width:470px){.stages{gap:8px}.stages span+span:before{left:-7px;width:4px;height:4px}}
+</style>

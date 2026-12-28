@@ -1,0 +1,43 @@
+---
+import { base } from '../site.mjs';
+import AlgorithmSearch from './AlgorithmSearch.astro';
+
+interface Props {
+  active?: 'home' | 'rl-lab';
+}
+
+const { active = 'home' } = Astro.props;
+---
+
+<header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
+  <div class="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:px-6">
+    <a href={`${base}/`} class="group flex shrink-0 items-center gap-2.5">
+      <span
+        class="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-brand-600 to-brand-800 text-[10px] font-bold tracking-tight text-white shadow-sm ring-1 ring-inset ring-white/15 transition-transform duration-200 group-hover:scale-105"
+        aria-hidden="true">RL</span
+      >
+      <span class="hidden text-[13.5px] font-semibold tracking-[-0.01em] text-slate-900 sm:block">
+        Research Notes
+      </span>
+    </a>
+
+    <nav aria-label="站点" class="ml-auto flex items-center gap-1">
+      <a
+        href={`${base}/`}
+        aria-current={active === 'home' ? 'page' : undefined}
+        class:list={[
+          'rounded-md px-2.5 py-1.5 text-[12.5px] transition-colors',
+          active === 'home'
+            ? 'bg-brand-50 font-medium text-brand-800'
+            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+        ]}>首页</a
+      >
+      <AlgorithmSearch />
+      <a
+        href={`${base}/about/`}
+        class="rounded-md px-2.5 py-1.5 text-[12.5px] text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+        >关于</a
+      >
+    </nav>
+  </div>
+</header>

@@ -1,0 +1,23 @@
+---
+import { base } from '../site.mjs';
+import RLLessonLayout from '../layouts/RLLessonLayout.astro';
+import AlgorithmFamilies from '../content/algorithm-families.mdx';
+
+const topics = [
+  {id:'objective', title:'共同目标'},
+  {id:'policy', title:'策略优化'},
+  {id:'value', title:'价值优化'},
+  {id:'actor-critic', title:'Actor-Critic'},
+  {id:'comparison', title:'三种方法对比'},
+];
+---
+
+<RLLessonLayout
+  title="强化学习算法分类"
+  label="Algorithm Families"
+  introduction="面对同一道题，模型怎样决定下一步？从学什么、怎样选、如何更新三个角度看三种常见方法。"
+  topics={topics}
+  next={{href:`${base}/methods/grpo/`, title:'GRPO · 算法机制与问题分析'}}
+>
+  <AlgorithmFamilies />
+</RLLessonLayout>

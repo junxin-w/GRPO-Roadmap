@@ -1,0 +1,100 @@
+---
+interface Props { method:'capo'|'gtpo' }
+const { method }=Astro.props;
+const capo=method==='capo';
+const signed=(v:number)=>(v<0?'−':v>0?'+':'')+Math.abs(v).toFixed(3);
+const choices=capo
+  ? [['交集 · 4 票','至少半数 · 2 票'],['乙答错','乙答对']]
+  : [['答对组','答错组'],['第 1 个位置','第 2 个位置','第 3 个位置']];
+const labels=capo?['判错门槛','同题另一条回答']:['最终结果','生成位置'];
+const votes=[0,4,2];
+function byStep(rule:number, correct:number){
+  const a=votes.map(n=>2-Number(n>=(rule?2:4)));
+  const b=correct?[2,2,2]:[0,0,-1];
+  const values=[...a,...b];
+  const mean=values.reduce((sum,v)=>sum+v,0)/values.length;
+  const sd=Math.sqrt(values.reduce((sum,v)=>sum+(v-mean)**2,0)/values.length);
+  return {a,b,mean,sd,adv:(v:number)=>signed((v-mean)/sd)};
+}
+function byEntropy(negative:number, pos:number){
+  const entropies=[[0.20,0.28],[0.24,0.24],[0.28]][pos];
+  const scores=entropies.map(h=>negative?1/h:h);
+  const avg=scores.reduce((a,b)=>a+b,0)/scores.length;
+  return entropies.map((h,i)=>{
+    const weight=scores[i]/avg;
+    return {h,score:scores[i],weight,reward:(negative?-1:1)*(1+0.1*weight)};
+  });
+}
+---
+<figure data-credit={method}>
+  <figcaption>{capo?'甲最终答对，第 2 步被判错。它的优势一定为负吗？':'跟着两条回答，逐列看熵怎样改变奖励'}</figcaption>
+  <div class="controls">
+    {choices.map((opts,i)=><div role="group" aria-label={labels[i]}>
+      {opts.map((label,j)=><button type="button" data-choice={i} data-value={j} aria-pressed={j===0}>{label}</button>)}
+    </div>)}
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    {choices[0].map((_,i)=>choices[1].map((_,j)=>{
+      if(capo){
+        const {a,b,mean,sd,adv}=byStep(i,j);
+        return <div data-case={i+'-'+j} hidden={!!(i||j)}>
+          <table>
+            <thead><tr><th>回答</th><th>第 1 步</th><th>第 2 步</th><th>第 3 步</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">甲 · 判错票数</th>{votes.map(n=><td class:list={{marked:n>=(i?2:4)}}>{n} / 4</td>)}</tr>
+              <tr><th scope="row">甲 · 奖励</th>{a.map(r=><td>{r}</td>)}</tr>
+              <tr><th scope="row">乙 · 奖励</th>{b.map(r=><td>{r}</td>)}</tr>
+              <tr class="result"><th scope="row">甲 · 优势</th>{a.map(r=><td>{adv(r)}</td>)}</tr>
+              <tr><th scope="row">乙 · 优势</th>{b.map(r=><td>{adv(r)}</td>)}</tr>
+            </tbody>
+          </table>
+          <div class="note">组均值 {mean.toFixed(3)}，总体标准差 {sd.toFixed(3)}。甲第 2 步的奖励为 1，{mean>1?'低于':'高于'}均值，优势为 <b>{adv(1)}</b>。</div>
+        </div>
+      }
+      const rows=byEntropy(i,j);
+      return <div data-case={i+'-'+j} hidden={!!(i||j)}>
+        <table>
+          <thead><tr><th>回答</th><th>策略熵 H</th><th>{i?'倒数 1/H':'直接用 H'}</th><th>相对权重</th><th>原始奖励</th></tr></thead>
+          <tbody>
+            {rows.map((r,k)=><tr class:list={{result:k===0}}><th scope="row">{k?'乙':'甲'}</th>
+              <td>{r.h.toFixed(2)}</td><td>{r.score.toFixed(3)}</td><td>{r.weight.toFixed(3)}</td><td>{signed(r.reward)}</td>
+            </tr>)}
+            {j===2&&<tr><th scope="row">乙</th><td colspan="4">已结束，不参与这一步的比较</td></tr>}
+          </tbody>
+        </table>
+        <div class="note">{j===2?'只剩甲，权重回到 1。即便熵为 0.28，也没有其他回答可供比较。'
+          :j===1?'两个位置的熵相同，权重都是 1，两条回答拿到相同的奖励。'
+          :i?'甲的熵更低，取倒数后权重更大，惩罚更重。':'乙的熵更高，分到的额外奖励更多。'}</div>
+      </div>
+    }))}
+  </div>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-credit]').forEach(root=>{
+    const controls=root.querySelectorAll<HTMLButtonElement>('button[data-choice]');
+    const panels=root.querySelectorAll<HTMLElement>('[data-case]');
+    const selection=['0','0'];
+    controls.forEach(button=>button.addEventListener('click',()=>{
+      selection[Number(button.dataset.choice)]=button.dataset.value!;
+      controls.forEach(b=>b.setAttribute('aria-pressed',String(selection[Number(b.dataset.choice)]===b.dataset.value)));
+      panels.forEach(panel=>panel.hidden=panel.dataset.case!==selection.join('-'));
+    }));
+  });
+</script>
+<style>
+  figure{background:white;margin:1.2rem 0;padding:16px 18px;border:1px solid #dbe4ee;border-radius:12px;color:#334155;font-size:13px;font-variant-numeric:tabular-nums}
+  figure [hidden]{display:none}
+  figcaption{color:#0f172a;font-weight:650}
+  .controls,[role=group]{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+  .controls{margin:12px 0;justify-content:space-between}
+  [role=group]{background:#f1f5f9;border-radius:8px;padding:3px;gap:2px;font-size:12px}
+  button{cursor:pointer;padding:5px 9px;border-radius:6px;font-weight:600}
+  button[aria-pressed=true]{background:white;color:#1d4ed8;box-shadow:0 1px 4px #152d4920}
+  figure table{display:table;width:100%;table-layout:fixed;border-collapse:collapse;margin:10px 0;font-size:13px}
+  figure tr>*{padding:7px 4px;text-align:center;border:0;border-bottom:1px solid #e2e8f0}
+  figure th{font-weight:600}
+  figure thead th{color:#475569;background:#f8fafc}
+  figure tr.result>*{background:#eff6ff;color:#1e40af;font-weight:600}
+  figure td.marked{background:#fff7ed;color:#9a3412;font-weight:650}
+  .note{color:#1e40af;line-height:1.7}
+</style>

@@ -1,0 +1,115 @@
+---
+import { base } from '../site.mjs';
+import ResearchLayout from '../layouts/ResearchLayout.astro';
+import MethodModalities from '../components/MethodModalities.astro';
+import { ALGORITHMS } from '../data/research';
+import { topics } from '../data/problem-topics';
+import notes from '../data/grpo-papers.json';
+
+const methods = new Map(ALGORITHMS.map(a=>[a.slug,a]));
+const featured = ['grpo'];
+const seen = new Set(featured);
+const groups = topics.map(topic=>{
+  const slugs = new Set(topic.branches.flatMap(b=>b.routes.flatMap(r=>r.methods.map(m=>m.slug!))));
+  const entries = [...slugs].filter(slug=>!seen.has(slug));
+  for(const slug of entries) seen.add(slug);
+  return {...topic, entries, slugs};
+});
+const extra = notes.filter(n=>!n.slug || !seen.has(n.slug));
+const sections = [
+  {code:'00',title:'GRPO',href:`${base}/methods/grpo/`,entries:featured},
+  ...groups
+];
+const stages = ['先建立基线', '第一轮对照', '按问题扩展', '外围方向'];
+---
+<ResearchLayout title="GRPO 论文目录" active="rl-lab" description="按研究专题浏览 GRPO 方法、原始论文与阅读记录。">
+  <div class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+    <a href={`${base}/#problems`} class="text-sm text-brand-700">← 全部专题</a>
+    <div class="mt-6 mb-5 flex items-baseline gap-4">
+      <h1 class="text-3xl font-bold tracking-tight text-slate-900">论文目录</h1>
+      <span class="text-xs text-slate-500">{seen.size + extra.length} 篇</span>
+    </div>
+    <nav class="flex flex-wrap gap-2" aria-label="按专题筛选">
+      <button data-topic="" aria-pressed="true">全部</button>
+      {groups.map(g=><button data-topic={g.code} aria-pressed="false">{g.title}</button>)}
+      <button data-topic="extra" aria-pressed="false">扩展阅读</button>
+    </nav>
+    {sections.map(group=>
+      <section data-section={group.code}>
+        <h2><span>{group.code}</span><a href={group.href}>{group.title} →</a></h2>
+        {group.entries.map(slug=>{
+          const a=methods.get(slug)!;
+          const note=notes.find(n=>n.slug===slug);
+          const codes=groups.filter(g=>g.slugs.has(slug)).map(g=>g.code);
+          return <article id={'paper-'+a.paper.arxiv} data-topics={codes.join(' ')}>
+            <div class="flex items-center gap-2">
+              <a class="font-semibold text-slate-900" href={`${base}/methods/`+slug+'/'}>{a.name} →</a>
+              <MethodModalities slug={slug} />
+              <span class="text-xs text-slate-400">{a.year}</span>
+              <a href={a.paper.url} target="_blank" rel="noopener noreferrer" class="ml-auto text-xs text-brand-700">原文 ↗</a>
+            </div>
+            <p class="mt-1.5 text-xs text-slate-500">{a.paper.title}</p>
+            <p class="mt-2 text-sm leading-6 text-slate-700">{a.summary}</p>
+            {note && <details data-stage={stages.indexOf(note.stage)}>
+              <summary>阅读记录</summary>
+              <p>{note.focus}</p><p>{note.read}。{note.note}</p><p>{note.experiment}</p>
+            </details>}
+          </article>
+        })}
+      </section>
+    )}
+    <section data-section="extra">
+      <h2>扩展阅读</h2>
+      {extra.map(n=><article id={'paper-'+n.arxiv} data-topics="extra">
+        <a href={'https://arxiv.org/abs/'+n.arxiv} target="_blank" rel="noopener noreferrer" class="font-semibold text-brand-700">{n.name} ↗</a>
+        <p class="mt-2 text-sm text-slate-600">{n.title}</p>
+        <details data-stage={stages.indexOf(n.stage)}><summary>阅读记录</summary>
+          <p>{n.focus}</p><p>{n.read}。{n.note}</p><p>{n.experiment}</p>
+        </details>
+      </article>)}
+    </section>
+  </div>
+</ResearchLayout>
+<script>
+  const filters = document.querySelectorAll<HTMLButtonElement>('button[data-topic]');
+  const sections = document.querySelectorAll<HTMLElement>('[data-section]');
+  const home = new Map([...sections].map(s=>[s,[...s.querySelectorAll<HTMLElement>('article')]]));
+  function show(code:string){
+    const target = [...sections].find(s=>s.dataset.section===code);
+    for(const f of filters) f.setAttribute('aria-pressed',String(f.dataset.topic===code));
+    for(const [s,articles] of home){
+      s.hidden=!!target && s!==target;
+      for(const a of articles){
+        if(!target) s.append(a);
+        else if(a.dataset.topics?.split(' ').includes(code)) target.append(a);
+        else if(a.parentElement!==s) s.append(a);
+      }
+    }
+  }
+  for(const f of filters)f.addEventListener('click',()=>{
+    history.replaceState(null,'',location.pathname);
+    show(f.dataset.topic!);
+  });
+  function locate(){
+    if(!location.hash)return;
+    show('');
+    const stage=location.hash.match(/^#stage-([0-3])$/);
+    if(stage){
+      const record=document.querySelector<HTMLDetailsElement>('[data-stage="'+stage[1]+'"]');
+      if(record){record.open=true;record.closest('article')?.scrollIntoView()}
+    }else document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }
+  addEventListener('hashchange',locate);
+  locate();
+</script>
+<style>
+  button{font-size:13px;padding:7px 12px;border:1px solid #dce3ef;color:#485c79;border-radius:8px;cursor:pointer}
+  button:hover,button[aria-pressed=true]{background:#244594;color:white;border-color:#244594}
+  section{margin-top:2rem}
+  h2{display:flex;gap:10px;align-items:center;font-weight:650;background:#f1f5fb;color:#233e73;padding:12px 16px;border-radius:10px}
+  h2 span{font-size:13px;font-family:monospace;color:#5673ae}
+  article{scroll-margin-top:6rem;padding:18px 16px;border-bottom:1px solid #e5ebf3}
+  article a:hover,h2 a:hover{text-decoration:underline}
+  details{font-size:13px;line-height:1.85;margin-top:8px;color:#475569}
+  summary{cursor:pointer;color:#35599e}
+</style>

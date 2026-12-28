@@ -1,0 +1,100 @@
+---
+const sizes = [4,8,16];
+const histories = [0.2,0.5,0.8];
+const rates = [{p:0,label:'全错'}, {p:0.5,label:'对一半'}, {p:1,label:'全对'}];
+const signed = (x:number) => (x<0?'−':x>0?'+':'') + Math.abs(x).toFixed(3);
+function calculate(g:number, p:number, mu:number) {
+  // Binary rewards. Hold the variance ratio constant to isolate the mean shift.
+  const variance = mu*(1-mu);
+  const between = variance/4;
+  const weight = (variance/g)/(variance/g+between);
+  const rows = [
+    {id:'甲', count:g, reward:0, rate:0},
+    {id:'乙', count:g*(1-p), reward:0, rate:p},
+    {id:'乙', count:g*p, reward:1, rate:p}
+  ].filter(r=>r.count).map(r=>{
+    const baseline=(1-weight)*r.rate+weight*mu;
+    return {...r,baseline,raw:r.reward-baseline};
+  });
+  const mean=rows.reduce((sum,r)=>sum+r.raw*r.count,0)/(2*g);
+  const sd=Math.sqrt(rows.reduce((sum,r)=>sum+r.count*(r.raw-mean)**2,0)/(2*g));
+  const result=rows.map(r=>({...r,final:(r.raw-mean)/(sd+1e-8)}));
+  return {variance,between,weight,mean,sd,result};
+}
+---
+<figure class="ebpo" data-ebpo>
+  <figcaption>甲题全错时，每条错答得到多少优势？</figcaption>
+  <div class="params">为单独观察全局正确率的影响，三组示例都设定组均值方差为奖励方差的 1/4。</div>
+  <div class="controls">
+    <div class="choice" role="group" aria-label="全局正确率">
+      <span>全局正确率</span>
+      {histories.map(mu=><button type="button" data-mu={mu} aria-pressed={mu===0.5}>{mu*100}%</button>)}
+    </div>
+    <div class="choice" role="group" aria-label="每题采样数">
+      <span>每题采样</span>
+      {sizes.map(g=><button type="button" data-size={g} aria-pressed={g===4}>{g} 条</button>)}
+    </div>
+    <div class="choice" role="group" aria-label="乙题答对比例">
+      <span>乙题</span>
+      {rates.map(({p,label})=><button type="button" data-rate={p} aria-pressed={p===0.5}>{label}</button>)}
+    </div>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    {histories.map(mu=>sizes.map(g=>rates.map(({p})=>{
+      const {variance,between,weight,mean,sd,result}=calculate(g,p,mu);
+      return <div data-case={mu+'-'+g+'-'+p} hidden={mu!==0.5||g!==4||p!==0.5}>
+        <div class="stats">全局均值 μ = {mu}　奖励方差 σ² = {variance.toFixed(2)}　组均值方差 τ² = {Number(between.toFixed(4))}</div>
+        <div class="bar" aria-hidden="true"><i style={{width:100*(1-weight)+'%'}} /></div>
+        <div class="labels"><span>本题均值 × {(1-weight).toFixed(3)}</span><span>全局均值 × {weight.toFixed(3)}</span></div>
+        <table>
+          <thead><tr><th>回答</th><th>条数</th><th>奖励</th><th>基线</th><th>原始优势</th><th>最终优势</th></tr></thead>
+          <tbody>{result.map(r=><tr>
+            <th scope="row">{r.id} · {r.reward?'答对':'答错'}</th><td>{r.count}</td><td>{r.reward}</td>
+            <td>{r.baseline.toFixed(3)}</td><td>{signed(r.raw)}</td><td>{signed(r.final)}</td>
+          </tr>)}</tbody>
+        </table>
+        <div class="note">整批 {2*g} 条回答的原始优势均值为 {signed(mean)}，总体标准差为 {sd.toFixed(3)}。</div>
+        <div class="detail">{sd===0
+          ? '两题全错，每条回答的原始优势都等于整批均值，减去均值后全部归零。'
+          : '甲题每条错答的最终优势 ≈ (' + signed(result[0].raw) + ' − (' + signed(mean) + ')) / ' + sd.toFixed(3) + ' ≈ ' + signed(result[0].final)}</div>
+      </div>;
+    })))}
+  </div>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-ebpo]').forEach(root=>{
+    const choices=root.querySelectorAll<HTMLButtonElement>('button');
+    const panels=root.querySelectorAll<HTMLElement>('[data-case]');
+    let size='4', rate='0.5', mu='0.5';
+    choices.forEach(button=>button.addEventListener('click',()=>{
+      size=button.dataset.size ?? size;
+      rate=button.dataset.rate ?? rate;
+      mu=button.dataset.mu ?? mu;
+      choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===size||b.dataset.rate===rate||b.dataset.mu===mu)));
+      panels.forEach(panel=>panel.hidden=panel.dataset.case!==mu+'-'+size+'-'+rate);
+    }));
+  });
+</script>
+<style>
+  .ebpo{padding:16px;border-radius:12px;border:1px solid #dbe4ee;margin:1.1rem 0;color:#334155;font-size:13px;font-variant-numeric:tabular-nums}
+  .ebpo [hidden]{display:none}
+  figcaption{font-weight:650;color:#0f172a}
+  .params,.note{color:#52657c;font-size:12px;margin-top:5px}
+  .controls,.choice,.labels{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px}
+  .controls{margin:12px 0;justify-content:flex-start}
+  .stats{font-size:12px;color:#475569;margin:0 0 9px}
+  .choice{background:#f1f5f9;padding:3px;gap:2px;border-radius:8px;font-size:12px}
+  .choice span{padding:0 7px;color:#475569}
+  button{cursor:pointer;padding:4px 8px;font-weight:600;border-radius:6px}
+  button[aria-pressed=true]{background:white;color:#1d4ed8;box-shadow:0 1px 4px #152d4920}
+  .bar{height:7px;background:#0d9488;border-radius:5px;overflow:hidden}
+  .bar i{display:block;height:100%;background:#4778cf}
+  .labels{color:#1d4ed8;font-size:12px;font-weight:600;margin:4px 0 10px}
+  .labels span:last-child{color:#0f766e}
+  .ebpo table{display:table;width:100%;border-collapse:collapse;margin:9px 0;font-size:12.5px}
+  .ebpo tr>*{text-align:center;border:0;border-bottom:1px solid #e2e8f0;padding:7px 4px}
+  .ebpo th{font-weight:600}
+  .ebpo thead th{color:#475569;background:#f8fafc}
+  .ebpo tbody tr:first-child>*{background:#eff6ff;color:#1e40af;font-weight:600}
+  .detail{font-size:13px;color:#1e40af}
+</style>

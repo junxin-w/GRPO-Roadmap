@@ -1,0 +1,139 @@
+---
+import { base } from '../site.mjs';
+import ResearchLayout from '../layouts/ResearchLayout.astro';
+import { EXTERNAL } from '../data/research';
+
+const principles = [
+  {
+    title: '问题必须先有依据',
+    body: '每一条"某算法存在某问题"的说法，都要能指到具体论文的某一节。指不到的，我们标记为「待验证」并说明这是推断，而不是包装成结论。',
+  },
+  {
+    title: '未完成就写 Planned',
+    body: '页面结构可以先行，内容不能。没有跑通实现的章节标记为 Planned；没有真实数据的图表位置保持空白，不生成示意图。',
+  },
+  {
+    title: '关系要说清楚',
+    body: 'PPO 是被继承的参考基准，DAPO/GSPO/Dr. GRPO 是同族改进，DPO 是完全不同的优化范式。不把不同范式的东西都说成"改进"。',
+  },
+  {
+    title: '引用要可核实',
+    body: '只给出已核实的 arXiv 编号。尚未核实的条目会显式标注「引用待核实」，并在补齐前不进入结论性表述。',
+  },
+];
+---
+
+<ResearchLayout
+  title="关于本站 · Research Notes"
+  description="RL Algorithm Lab 的内容原则、引用规范与外部参考来源。"
+  active="rl-lab"
+  crumbs={[
+    { label: 'Reinforcement Learning', href: `${base}/` },
+    { label: '关于本站' },
+  ]}
+>
+  <section class="border-b border-slate-200 bg-white">
+    <div class="mx-auto max-w-3xl px-4 pb-9 pt-9 sm:px-6">
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">关于本站</h1>
+      <p class="mt-3 text-sm leading-relaxed text-slate-600">
+        这是一个个人研究记录站，不是算法百科。目标是把"读论文 → 找问题 → 做实现 → 跑实验 → 形成自己的判断"
+        这条链路完整地记录下来，并且<strong class="font-medium text-slate-800">只写自己真正做过或核实过的部分</strong>。
+      </p>
+    </div>
+  </section>
+
+  <div class="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <h2 class="text-sm font-semibold text-slate-900">内容原则</h2>
+    <div class="mt-3 space-y-2.5">
+      {
+        principles.map((p, i) => (
+          <div class="rounded-lg border border-slate-200 bg-white px-4 py-3">
+            <div class="flex items-baseline gap-2">
+              <span class="font-mono text-[10px] tabular-nums text-slate-300">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <h3 class="text-xs font-semibold text-slate-800">{p.title}</h3>
+            </div>
+            <p class="mt-1.5 text-[12px] leading-relaxed text-slate-600">{p.body}</p>
+          </div>
+        ))
+      }
+    </div>
+
+    <h2 class="mt-8 text-sm font-semibold text-slate-900">研究路径</h2>
+    <p class="mt-1.5 text-xs text-slate-500">每个方法页都沿这条路径组织：</p>
+    <ol class="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-slate-600">
+      {
+        ['Algorithm', 'Problems', 'Solutions', 'Implementation', 'Experiments', 'Our Thoughts'].map(
+          (s, i, arr) => (
+            <li class="flex items-center gap-1.5">
+              <span class="rounded border border-slate-200 bg-slate-50 px-2 py-1">{s}</span>
+              {i < arr.length - 1 && <span class="text-slate-300">→</span>}
+            </li>
+          ),
+        )
+      }
+    </ol>
+
+    <h2 class="mt-8 text-sm font-semibold text-slate-900">状态标记</h2>
+    <div class="mt-3 space-y-2">
+      <div class="flex items-start gap-2.5 rounded-md border border-slate-200 bg-white px-3.5 py-2.5">
+        <span class="mt-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 ring-1 ring-inset ring-slate-300">Planned</span>
+        <p class="text-[12px] leading-relaxed text-slate-600">已建立结构，尚无实现或实验数据。</p>
+      </div>
+      <div class="flex items-start gap-2.5 rounded-md border border-slate-200 bg-white px-3.5 py-2.5">
+        <span class="mt-0.5 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-900 ring-1 ring-inset ring-amber-300">In Progress</span>
+        <p class="text-[12px] leading-relaxed text-slate-600">正在进行的实现或研究，结论尚未成立。</p>
+      </div>
+      <div class="flex items-start gap-2.5 rounded-md border border-slate-200 bg-white px-3.5 py-2.5">
+        <span class="mt-0.5 rounded-full bg-solution-50 px-2 py-0.5 text-[10px] font-medium text-solution-900 ring-1 ring-inset ring-solution-300">Completed</span>
+        <p class="text-[12px] leading-relaxed text-slate-600">已有可复现的真实实验结果。</p>
+      </div>
+    </div>
+
+    <h2 class="mt-8 text-sm font-semibold text-slate-900">外部参考</h2>
+    <p class="mt-1.5 text-xs leading-relaxed text-slate-500">
+      以下项目仅作为技术实现参考与选题方向参考。本站内容为原创撰写，不转载其文章、图片或实验数据。
+    </p>
+    <ul class="mt-3 space-y-2">
+      <li class="rounded-md border border-slate-200 bg-white px-3.5 py-2.5">
+        <a
+          href={EXTERNAL.verl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-xs font-medium text-brand-700 underline underline-offset-2">verl</a
+        >
+        <p class="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+          HybridFlow 编程模型的 RL 训练框架，本站实现所基于的代码库。
+        </p>
+      </li>
+      <li class="rounded-md border border-slate-200 bg-white px-3.5 py-2.5">
+        <a
+          href={EXTERNAL.datawhale}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-xs font-medium text-brand-700 underline underline-offset-2"
+          >Datawhale agentic-rl-lab</a
+        >
+        <p class="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+          用于了解当前社区关注的算法选题与研究方向的参考，不作为内容来源。
+        </p>
+      </li>
+    </ul>
+
+    <div class="mt-8 rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-3.5">
+      <p class="text-xs font-semibold text-slate-700">联系方式 / 勘误</p>
+      <p class="mt-1.5 text-[12px] leading-relaxed text-slate-600">
+        若发现事实错误、引用编号有误，或某处结论缺乏依据，欢迎指出。
+        本站对错误陈述的修正优先于内容数量的积累。
+      </p>
+    </div>
+
+    <div class="mt-6">
+      <a
+        href={`${base}/`}
+        class="text-xs text-brand-700 underline underline-offset-2 hover:no-underline">← 返回 RL Algorithm Lab</a
+      >
+    </div>
+  </div>
+</ResearchLayout>

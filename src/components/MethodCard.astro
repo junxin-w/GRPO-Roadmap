@@ -1,0 +1,16 @@
+---
+import { base } from '../site.mjs';
+import type { Algorithm } from '../data/research';
+interface Props {
+  algorithm: Algorithm;
+}
+const { algorithm } = Astro.props;
+---
+<a
+  href={`${base}/methods/${algorithm.slug}/`}
+  class="group inline-flex items-baseline gap-2 text-[13px] text-brand-700 hover:underline"
+>
+  <strong class="font-semibold">{algorithm.name}</strong>
+  <span class="hidden text-slate-600 lg:inline">{algorithm.tagline}</span>
+  <span aria-hidden="true" class="transition-transform group-hover:translate-x-0.5">→</span>
+</a>

@@ -1,0 +1,69 @@
+---
+import { base } from '../site.mjs';
+import { EXTERNAL } from '../data/research';
+
+const year = new Date().getFullYear();
+
+const links = [
+  { label: 'Reinforcement Learning', href: `${base}/` },
+  { label: '研究专题', href: `${base}/#problems` },
+  { label: '论文目录', href: `${base}/reading-list/` },
+  { label: '关于本站', href: `${base}/about/` },
+];
+
+const external = [
+  { label: 'verl', href: EXTERNAL.verl },
+  { label: 'verl 文档', href: EXTERNAL.verlDocs },
+];
+---
+
+<footer class="mt-16 border-t border-slate-200 bg-white">
+  <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div class="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+      <div class="max-w-md">
+        <p class="text-sm font-semibold text-slate-900">Research Notes</p>
+
+      </div>
+
+      <div class="flex flex-wrap gap-8 text-xs">
+        <div>
+          <p class="mb-2 font-semibold text-slate-700">站内</p>
+          <ul class="space-y-1.5">
+            {
+              links.map((l) => (
+                <li>
+                  <a href={l.href} class="text-slate-500 transition-colors hover:text-brand-700 hover:underline underline-offset-2">
+                    {l.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <div>
+          <p class="mb-2 font-semibold text-slate-700">技术参考</p>
+          <ul class="space-y-1.5">
+            {
+              external.map((l) => (
+                <li>
+                  <a
+                    href={l.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-slate-500 transition-colors hover:text-brand-700 hover:underline underline-offset-2"
+                  >
+                    {l.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <p class="mt-6 border-t border-slate-100 pt-4 text-[11px] leading-relaxed text-slate-400">
+      © {year} Research Notes · 引用内容归原作者所有。
+    </p>
+  </div>
+</footer>

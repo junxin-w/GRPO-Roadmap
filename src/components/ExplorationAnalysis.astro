@@ -1,0 +1,79 @@
+---
+import { analyses } from '../data/topic-analyses';
+import type { topics } from '../data/problem-topics';
+
+interface Props {
+  topic: (typeof topics)[number];
+}
+
+const { topic } = Astro.props;
+const analysis = analyses[topic.slug];
+if (!analysis || analysis.views.map(v => v.id).join() !== topic.branches.map(b => b.id).join()) {
+  throw new Error(`Analysis does not match the branches for ${topic.slug}`);
+}
+const { overview, checks, views } = analysis;
+const [lead, first, middle, second, end] = overview;
+---
+
+<section class="analysis" aria-labelledby="analysis-title">
+  <h2 id="analysis-title">Our Analysis</h2>
+  <div aria-live="polite" aria-atomic="true">
+    <div class="overview" data-analysis="">
+      <p>{lead}<strong>{first}</strong>{middle}<strong>{second}</strong>{end}</p>
+      <ol>
+        {checks.map(([label, question]) => <li><b>{label}</b>{question}</li>)}
+      </ol>
+    </div>
+    {views.map(view => (
+      <div class="focus-view" data-analysis={view.id} hidden>
+        <div>
+          <p>{view.mechanism}</p>
+          <h3>{view.question}</h3>
+          <p>{view.answer}</p>
+        </div>
+        <table>
+          <thead><tr><th scope="col">问题定位</th><th scope="col">调整方向</th></tr></thead>
+          <tbody>
+            {view.rows.map(([issue, action]) => (
+              <tr><td>{issue}</td><td>{action}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+  .analysis{margin-bottom:18px;padding:19px 26px 21px;border:1px solid #dce3ef;border-radius:18px;background:linear-gradient(112deg,#f5f8ff,#fff 42%,#fff);color:#415374;font-size:14px;line-height:1.85}
+  h2{display:flex;align-items:center;gap:9px;font-size:11px;line-height:1.4;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#3856a5;margin-bottom:10px}
+  h2::before{content:"";width:22px;height:2px;background:#4a69be}
+  .overview,.focus-view{display:grid;grid-template-columns:1fr 1.1fr;align-items:start;gap:clamp(22px,3vw,44px)}
+  [hidden]{display:none!important}
+  strong,b,h3{color:#20365e;font-weight:650}
+  h3{font-size:15px;margin:12px 0 3px;line-height:1.55}
+  .overview{align-items:center}
+  ol{display:grid;gap:10px;counter-reset:step}
+  li{display:flex;align-items:center;gap:10px;font-size:13px;counter-increment:step}
+  li::before{content:counter(step,decimal-leading-zero);font:600 11px ui-monospace,monospace;color:#3e5baa;background:#eaf0ff;padding:5px 6px;border-radius:6px}
+  li+li::before{color:#097361;background:#e0f5ef}
+  b{font-size:14px;white-space:nowrap}
+  table{width:100%;font-size:13px;line-height:1.6;text-align:left;border-collapse:collapse}
+  th{font-weight:650;color:#3a5089;background:#f1f5ff}
+  th:first-child{width:47%;border-radius:8px 0 0 8px}
+  th+th{border-radius:0 8px 8px 0;background:#eef9f6;color:#116e5f}
+  th,td{padding:8px 13px}
+  td{padding-block:8px}
+  td+td{position:relative;color:#184f4c}
+  td+td::before{content:"→";position:absolute;left:-6px;color:#8596b6}
+  tbody tr+tr{border-top:1px solid #e7ecf5}
+  @media(max-width:1100px){
+    .overview,.focus-view{grid-template-columns:1fr;gap:14px}
+  }
+  @media(max-width:640px){
+    .analysis{padding:16px;font-size:13px}
+    li{display:grid;grid-template-columns:auto 1fr;gap:2px 9px}
+    li::before{grid-row:1/3;align-self:start}
+    th,td{padding:8px;font-size:12px}
+  }
+</style>

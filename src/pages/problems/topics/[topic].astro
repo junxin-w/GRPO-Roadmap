@@ -1,0 +1,362 @@
+---
+import { base } from '../../../site.mjs';
+import ResearchLayout from '../../../layouts/ResearchLayout.astro';
+import ExplorationAnalysis from '../../../components/ExplorationAnalysis.astro';
+import { topics } from '../../../data/problem-topics';
+import { extensionGroups } from '../../../data/topic-extensions';
+export function getStaticPaths() {
+  return topics.map(topic=>({params:{topic:topic.slug},props:{topic}}));
+}
+const {topic:t}=Astro.props;
+const i=topics.findIndex(x=>x.slug===t.slug);
+const previous=topics[(i+topics.length-1)%topics.length];
+const next=topics[(i+1)%topics.length];
+const extensions=new Map(extensionGroups(t).map(g=>[
+  g.id, new Map(g.solutions.map(s=>[s.original.href,s.rows]))
+]));
+---
+<ResearchLayout title={t.title+' · Problems'} description={t.question} active="rl-lab">
+  <div class:list={['shell',{'extended':extensions.size>0}]}>
+    <header>
+      <div><h1>{t.title}</h1><p>{t.question}</p></div>
+      <div class="tree-tools">
+        <details class="picker">
+          <summary>
+            <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+              <path d="M5 6v7a2 2 0 0 0 2 2h6M5 6v1a2 2 0 0 0 2 2h6"/>
+              <circle cx="5" cy="4" r="2"/><circle cx="15" cy="9" r="2"/><circle cx="15" cy="15" r="2"/>
+            </svg>
+            <span class="chosen">全部分支</span>
+            <svg class="chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+          </summary>
+          <div class="filters" role="group" aria-label="选择问题分支">
+            <button type="button" data-filter="" aria-pressed="true">全部分支</button>
+            {t.branches.map(b=><button type="button" data-filter={b.id} aria-pressed="false"><span>{b.id}</span> {b.name}</button>)}
+          </div>
+        </details>
+        <nav aria-label="专题切换">
+          <a href={previous.href} aria-label={'上一专题 '+previous.title} title={previous.title}>←</a>
+          <a href={`${base}/#problems`}>全部专题</a>
+          <a href={next.href} aria-label={'下一专题 '+next.title} title={next.title}>→</a>
+        </nav>
+      </div>
+    </header>
+    <ExplorationAnalysis topic={t} />
+    <section class="canvas" aria-label={t.title+'研究路线图'}>
+      <div class="headings">
+        <span>核心问题</span><span>现象与指标</span><span>控制手段</span>
+        <span>解决方案</span>
+        {extensions.size>0 && <span class="extensions">扩展<a href={t.href+'extensions/'} aria-label={'查看'+t.title+'扩展详情'}>详情 <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></a></span>}
+      </div>
+      <div class="graph">
+        <svg aria-hidden="true" class="links"></svg>
+        <div class="root node">
+          <svg width="47" height="41" viewBox="0 0 47 41" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="1.6">
+            <path d="M6 20.5H40M9 20.5C25 20.5 19 5 36 5M9 20.5C25 20.5 19 36 36 36" stroke="#b1c9ff"/>
+            <g fill="#e6eeff"><circle cx="6" cy="20.5" r="4"/><circle cx="39" cy="5" r="3.5"/><circle cx="39" cy="36" r="3.5"/></g>
+            <circle cx="39" cy="20.5" r="3.5" fill="#6fe2ce"/>
+          </svg>
+          <strong>{t.title}</strong>
+        </div>
+        <div class="branches">
+          {t.branches.map(b=>
+            <div class="branch" data-branch={b.id}>
+              <div class="symptom node">
+                <div class="sym-body">
+                  <span class="sym-title"><b>{b.id}</b>{b.name}</span>
+                  <span class="observation">{b.observation}</span>
+                  <span class="metrics">{b.metrics.map(x=><span>{x}</span>)}</span>
+                </div>
+
+              </div>
+              <div class="routes">
+                {b.routes.map(r=>
+                  <div class="route">
+                    <button type="button" class="control node" aria-expanded="true">
+                      <span>{r.control}</span><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.6"><path d="M1 6h10M6 1v10"/></svg>
+                    </button>
+                    <div class="methods">
+                      {r.methods.map(m=>{
+                        // Keep existing local method pages discoverable in search and backlinks.
+                        if(m.parent && extensions.get(b.id)?.get(m.parent.href)?.some(row=>row.method===m.name))return null;
+                        const rows=extensions.get(b.id)?.get(m.href);
+                        return <>
+                        <a class="method node" href={m.href} data-parent={m.parent?.name} data-method={m.name}
+                          target={m.external?'_blank':undefined} rel={m.external?'noopener noreferrer':undefined}>
+                          {m.parent && <span class="origin">改进自 {m.parent.name}</span>}
+                          <strong>{m.name}</strong><span>{m.change}</span>
+                          <span class="go" aria-hidden="true">{m.external?'↗':'→'}</span>
+                          {m.external&&<span class="sr-only">打开原论文</span>}
+                        </a>
+                        {rows && <div class="extension-node node" role="group" aria-label={m.name+' 的扩展方法'}>
+                          {rows.map(row=>
+                            <a href={'https://arxiv.org/abs/'+row.paper} target="_blank" rel="noopener noreferrer">{row.method}</a>)}
+                        </div>}
+                        </>;
+                      })}
+                    </div>
+                  </div>)}
+              </div>
+            </div>)}
+        </div>
+      </div>
+    </section>
+  </div>
+</ResearchLayout>
+
+<script>
+  const graph=document.querySelector<HTMLElement>('.graph')!;
+  const svg=graph.querySelector<SVGSVGElement>('.links')!;
+  const branches=Array.from(graph.querySelectorAll<HTMLElement>('.branch'));
+  const picker=document.querySelector<HTMLDetailsElement>('.picker')!;
+  const trigger=picker.querySelector('summary')!;
+  const chosen=trigger.querySelector<HTMLElement>('.chosen')!;
+  const filters=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+  const analyses=document.querySelectorAll<HTMLElement>('[data-analysis]');
+  const extensionsLink=document.querySelector<HTMLAnchorElement>('.extensions a');
+  const compact=matchMedia('(max-width: 899px)');
+  // Anchor paths to the rendered card edges, including after font loads and disclosure changes.
+  function draw(){
+    svg.replaceChildren();
+    if(compact.matches)return;
+    const outer=graph.getBoundingClientRect();
+    const layer=document.createDocumentFragment();
+    const connect=(a:Element,b:Element,kind:string)=>{
+      const from=a.getBoundingClientRect(), to=b.getBoundingClientRect();
+      const x=from.right-outer.left, y=from.top+from.height/2-outer.top;
+      const u=to.left-outer.left, v=to.top+to.height/2-outer.top;
+      const mid=(x+u)/2;
+      const radius=Math.min(15,(u-x)/2,Math.abs(v-y)/2);
+      const dir=Math.sign(v-y);
+      const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+      p.setAttribute('d',Math.abs(v-y)<1?'M'+x+' '+y+'H'+u:
+        ['M',x,y,'H',mid-radius,'Q',mid,y,mid,y+dir*radius,'V',v-dir*radius,'Q',mid,v,mid+radius,v,'H',u].join(' '));
+      p.setAttribute('class',kind);
+      layer.append(p);
+    };
+    const root=graph.querySelector('.root')!;
+    for (const b of branches){
+      if(b.hidden)continue;
+      const symptom=b.querySelector('.symptom')!;
+      connect(root,symptom,'trunk');
+      for(const route of b.querySelectorAll('.route')){
+        const control=route.querySelector('.control')!;
+        connect(symptom,control,'arm');
+        const anchors=Array.from(route.querySelectorAll<HTMLAnchorElement>('.methods:not([hidden]) .method'));
+        for(const a of anchors){
+          const extension=a.nextElementSibling;
+          if(extension?.classList.contains('extension-node'))connect(a,extension,'extension-link');
+          const parent=anchors.find(x=>x.dataset.method===a.dataset.parent);
+          if(!parent){connect(control,a,'twig');continue}
+          const from=parent.getBoundingClientRect(), to=a.getBoundingClientRect();
+          const x=from.left+14-outer.left, y=from.bottom-outer.top, v=to.top+to.height/2-outer.top;
+          const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+          path.setAttribute('d',['M',x,y,'V',v-9,'Q',x,v,x+9,v,'H',to.left-outer.left].join(' '));
+          path.setAttribute('class','twig');
+          layer.append(path);
+        }
+      }
+    }
+    svg.append(layer);
+  }
+  function select(id:string){
+    const selected=branches.find(b=>b.dataset.branch===id);
+    if(extensionsLink){
+      extensionsLink.hash=selected?.dataset.branch ?? '';
+      graph.closest('.shell')!.classList.toggle('extended',!!(selected??graph).querySelector('.extension-node'));
+    }
+    for(const panel of analyses)panel.hidden=panel.dataset.analysis!==(selected?id:'');
+    for(const b of branches)b.hidden=Boolean(selected)&&b!==selected;
+    for(const f of filters)f.setAttribute('aria-pressed',String(f.dataset.filter===(selected?id:'')));
+    chosen.textContent=filters.find(f=>f.getAttribute('aria-pressed')==='true')!.textContent;
+    if(selected){
+      for(const button of selected.querySelectorAll('.control')){
+        button.setAttribute('aria-expanded','true');
+        button.nextElementSibling!.removeAttribute('hidden');
+      }
+    }
+    draw();
+  }
+  for(const button of filters)button.addEventListener('click',()=>{
+    const id=button.dataset.filter!;
+    history.replaceState(null,'',id?'#'+id:location.pathname);
+    select(id);
+    picker.open=false;
+    trigger.focus({preventScroll:true});
+  });
+  document.addEventListener('pointerdown',event=>{
+    if(!picker.contains(event.target as Node))picker.open=false;
+  });
+  picker.addEventListener('focusout',event=>{
+    if(event.relatedTarget && !picker.contains(event.relatedTarget as Node))picker.open=false;
+  });
+  picker.addEventListener('keydown',event=>{
+    if(event.key==='Escape' && picker.open){
+      picker.open=false;
+      trigger.focus();
+    }
+    if(event.key!=='ArrowDown' && event.key!=='ArrowUp')return;
+    event.preventDefault();
+    picker.open=true;
+    const current=filters.findIndex(f=>f===document.activeElement);
+    const index=current<0 ? filters.findIndex(f=>f.getAttribute('aria-pressed')==='true')
+      : (current+(event.key==='ArrowDown'?1:-1)+filters.length)%filters.length;
+    filters[index].focus();
+  });
+  for(const button of graph.querySelectorAll('.control'))button.addEventListener('click',()=>{
+    const hide=button.getAttribute('aria-expanded')==='true';
+    button.setAttribute('aria-expanded',String(!hide));
+    button.nextElementSibling!.toggleAttribute('hidden',hide);
+    draw();
+  });
+  const observer=new ResizeObserver(draw);
+  for(const el of [graph,...graph.querySelectorAll('.node')])observer.observe(el);
+  compact.addEventListener('change',draw);
+  addEventListener('hashchange',()=>select(location.hash.slice(1)));
+  select(location.hash.slice(1));
+</script>
+
+<style>
+  .shell{max-width:1240px;margin:auto;padding:30px 24px 54px;color:#15254b}
+  .shell.extended{max-width:1380px}
+  header,nav,.tree-tools,.sym-title,.metrics,.control{display:flex;align-items:center}
+  header{justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:24px}
+  h1{font-size:30px;letter-spacing:-.03em;font-weight:720}
+  header p{margin-top:5px;font-size:14px;color:#55657c}
+  nav{font-size:12px;color:#475778;background:white;border:1px solid #dce3ee;border-radius:10px}
+  nav a{padding:8px 12px}
+  nav a:nth-child(2){border-inline:1px solid #e2e8f0}
+  nav a:hover{color:#294baa;background:#f4f7ff}
+  button,summary{cursor:pointer}
+  .tree-tools{gap:12px}
+  .picker{position:relative;font-size:13px;z-index:2}
+  .picker summary,.filters button{display:flex;align-items:center;gap:9px;font-weight:500}
+  .picker summary{border:1px solid #cdd9f2;border-radius:10px;height:36px;padding:0 12px;background:#fff;color:#334d93}
+  .picker summary:hover,.picker[open] summary{border-color:#889fd8;background:#f4f7ff}
+  .chevron{color:#6075a2;margin-left:4px}
+  .picker[open] .chevron{transform:rotate(180deg)}
+  .filters{position:absolute;top:calc(100% + 8px);right:0;width:270px;padding:6px;background:#fff;border-radius:14px;border:1px solid #dae2f2;box-shadow:0 12px 36px #1b325b1a,0 2px 6px #1b325b09}
+  .filters button{width:100%;min-height:39px;text-align:left;color:#384969;padding:8px 12px;border-radius:8px}
+  .filters span,.sym-title b{font:600 11px ui-monospace,monospace}
+  .filters span{color:#506ba9;background:#edf2fc;border-radius:5px;padding:4px 6px}
+  .filters button:not(:first-child){position:relative;padding-left:32px}
+  .filters button:not(:first-child)::before{content:"";position:absolute;left:15px;top:-50%;height:100%;width:11px;border-left:1px solid #c9d5ed;border-bottom:1px solid #c9d5ed;border-bottom-left-radius:5px}
+  .filters button:nth-child(2)::before{top:0;height:50%}
+  .filters button:hover{background:#f5f7fc}
+  .filters button[aria-pressed=true]{background:#edf2ff;color:#273e8a;font-weight:600}
+  .filters button[aria-pressed=true] span{background:#3453a2;color:white}
+  .filters button[aria-pressed=true]::after{content:"";width:6px;height:11px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg);margin:-3px 3px 0 auto}
+  .picker :focus-visible{outline:2px solid #5574be;outline-offset:1px}
+  .canvas{
+    --cols: 13% 5% 24% 6% 19% 6% 27%;
+    border:1px solid #dce3ef;border-radius:18px;overflow:hidden;
+    background:radial-gradient(circle,#b9c7e04d .8px,transparent 1px) center / 18px 18px,
+      linear-gradient(115deg,#f1f5ff 0%,#fafbff 45%,#f5fcfa 100%);
+    box-shadow:0 6px 25px #27365005
+  }
+  .headings,.graph,.branches,.branch,.routes,.route{display:grid;align-items:center;grid-template-columns:var(--cols)}
+  .headings,.graph{padding:0 clamp(16px,2vw,28px)}
+  .headings{font-weight:600;letter-spacing:.08em;color:#526283;font-size:12px;background:#ffffffed;border-bottom:1px solid #e4eaf4}
+  .headings span{padding:14px 0;text-align:center}
+  .headings span:nth-child(2){grid-column:3}
+  .headings span:nth-child(3){grid-column:5}
+  .headings span:nth-child(4){grid-column:7;color:#167865}
+  .extensions,.extensions a{display:flex;align-items:center}
+  .shell:not(.extended) .extensions{display:none}
+  .headings .extensions{grid-column:9;justify-content:center;padding:0;gap:10px;color:#167865}
+  .extensions a{gap:6px;letter-spacing:0;padding:5px 10px;border:1px solid #bcded7;border-radius:8px;color:#076858;background:#effaf7}
+  .extensions a:hover,.extensions a:focus-visible{background:#096b5b;border-color:#096b5b;color:white}
+  .graph{position:relative;padding-block:26px}
+  .links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#90a4d7;stroke-width:1.7}
+  .links :global(.arm){stroke:#a4b3d7}
+  .links :global(.twig){stroke:#66b7a4}
+  .branches,.branch,.routes,.route{grid-template-columns:subgrid}
+  .branches,.routes,.methods{row-gap:12px}
+  .branches{grid-column:3/-1;row-gap:26px}
+  .branch,.route{grid-column:1/-1}
+  .routes{grid-column:3/-1}
+  .methods{grid-column:3;display:grid;gap:9px}
+  .extension-node{display:grid;grid-template-columns:repeat(2,max-content);justify-items:start;gap:3px clamp(6px,1vw,16px);padding:8px 9px;border:1px solid #c8e3dc;background:white}
+  .extension-node:has(a:only-child){grid-template-columns:1fr}
+  @media(min-width:900px) and (max-width:1140px){.extension-node{grid-template-columns:1fr}}
+  .extension-node a{padding:4px 6px;border-radius:5px;font-size:13px;line-height:1.55;font-weight:500;color:#364961;transition:background-color .14s,color .14s}
+  .extension-node a:hover,.extension-node a:focus-visible{background:#e2f6ee;color:#046b54}
+  .extension-node a:focus-visible{outline:2px solid #319681;outline-offset:1px}
+  @media(max-width:980px){.extension-node{column-gap:4px;padding-inline:6px}.extension-node a{padding-inline:4px}}
+  .links :global(.extension-link){stroke:#66b7a4}
+  [hidden]{display:none!important}
+  .node{position:relative;min-width:0;border-radius:13px;box-shadow:0 3px 9px #1e325609,0 1px 2px #1e325606}
+  .node:not(.root)::before,.root::after,.symptom::after,.control::after{content:"";position:absolute;top:50%;width:8px;height:8px;border-radius:100%;border:2px solid #90a6dc;background:white;left:0;transform:translate(-55%,-50%)}
+  .root::after,.symptom::after,.control::after{left:100%;transform:translate(-40%,-50%)}
+  .root{display:grid;justify-items:center;gap:14px;font-size:17px;color:white;background:linear-gradient(135deg,#415ec1,#233775);padding:23px 6px;box-shadow:0 8px 17px #23377522;border:1px solid #294497}
+  .symptom{background:white;border:1px solid #b7c7eb}
+  summary{list-style:none}
+  .sym-body{padding:15px}
+  summary::-webkit-details-marker{display:none}
+  .sym-title{font-size:15px;font-weight:650;gap:8px;line-height:1.5}
+  .sym-title b{display:inline-block;padding:4px 6px;border-radius:6px;color:#3552a4;background:#eaf0ff}
+  .observation{font-size:12.5px;line-height:1.75;color:#52617a}
+  .observation{display:block;margin:8px 0 11px}
+  .metrics{gap:5px;flex-wrap:wrap}
+  .metrics span{color:#3e578d;background:#f0f4fc;border-radius:5px;font-size:11px;font-weight:500;padding:3px 6px}
+  .control{justify-content:space-between;gap:5px;padding:13px 14px;text-align:left;font-size:13px;font-weight:600;line-height:1.6;color:#344a86;background:#eef3ff;border:1px solid #c1ceec}
+  .control svg{flex-shrink:0;color:#697fb3}
+  .control[aria-expanded=true] path{d:path('M1 6h10')}
+  .control[aria-expanded=false]::after{display:none}
+  .method{display:grid;gap:2px;padding:10px 30px 10px 15px;border:1px solid #b2ded2;background:white;transition:box-shadow .18s,border-color .18s}
+  .method strong{font-size:13px;line-height:1.55;color:#096652;font-weight:650;overflow-wrap:anywhere}
+  .method[data-parent]{margin-left:30px}
+  .method .origin{color:#537970;font-size:10.5px;line-height:1.5}
+  .method span:not(.go){font-size:12px;color:#516a69;line-height:1.65}
+  .method .go{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:#15876f;font-size:16px}
+  .node.method::before,.control::after{border-color:#60b6a3}
+  .method:hover{box-shadow:0 4px 14px #02615415;border-color:#41ac95;background:#fcfffe}
+  .control:hover{border-color:#849cd9}
+  @media(min-width:900px){
+    .extended .canvas{--cols:10% 3.5% 19% 4% 16% 4% 21% 3.5% 19%}
+    .extended .methods{grid-column:3/-1;grid-template-columns:subgrid;column-gap:0;align-items:center}
+    .extended .method{grid-column:1}
+    .extension-node{grid-column:3}
+    .node.extension-node::before{border-color:#60b6a3}
+    .method:has(+ .extension-node)::after{content:"";position:absolute;top:50%;left:100%;width:8px;height:8px;background:white;border-radius:50%;border:2px solid #60b6a3;transform:translate(-40%,-50%)}
+    .branch+.branch{position:relative}
+    .branch+.branch::before{content:"";position:absolute;top:-13px;width:100%;border-top:1px dashed #dce4ef}
+    .branch[hidden]+.branch::before{display:none}
+  }
+  @media(max-width:899px){
+    .shell{padding:21px 16px 36px}
+    h1{font-size:25px}
+    .headings,.links,.node::before,.node::after,.root svg{display:none}
+    .extended .headings{display:flex;justify-content:flex-end;padding:8px 16px}
+    .extended .headings span:not(.extensions){display:none}
+    .extension-node{margin:8px 0 0 16px}
+    .node.method:has(+ .extension-node:last-child)::before{display:none}
+    .graph,.branches,.branch,.routes,.route{display:block}
+    .graph{padding:17px}
+    .root{padding:11px}
+    .branches,.routes,.methods{position:relative;margin-left:12px;padding-left:20px}
+    .branch,.route,.method{position:relative;padding-top:0}
+    .branch,.route{padding-top:16px}
+    .methods{display:flex;flex-direction:column;gap:0}
+    .method{margin-top:12px;padding-top:10px}
+    .control{width:100%}
+    .branch::before,.route::before,.node.method::before{content:"";display:block;position:absolute;left:-21px;top:0;bottom:0;width:20px;border:0;border-left:1.7px solid #9cafdd;border-radius:0;background:none;transform:none}
+    .branch::after,.route::after,.node.method::after{content:"";display:block;position:absolute;left:-21px;top:0;height:42px;width:21px;border-left:1.7px solid #9cafdd;border-bottom:1.7px solid #9cafdd;border-bottom-left-radius:12px}
+    .branch:last-child::before,.route:last-child::before,.node.method:last-child::before{display:none}
+    .node.method::before,.node.method::after{top:-14px;border-color:#6fbfad}
+    .node.method[data-parent]::after{left:-17px;width:17px}
+    .node.method:has(+ [data-parent])::before{display:none}
+    header{margin-bottom:16px}
+    .filters{right:auto;left:0}
+  }
+  @media(max-width:520px){
+    header{gap:10px;align-items:flex-start;position:relative}
+    header>div{width:100%}
+    nav{position:absolute;top:0;right:0}
+    nav a{padding:7px 9px}
+    header p{margin-top:12px}
+    .graph{padding:12px}
+    .branches,.routes,.methods{margin-left:7px;padding-left:13px}
+    .branch::before,.branch::after,.route::before,.route::after,.node.method::before,.node.method::after{left:-14px;width:14px}
+  }
+</style>

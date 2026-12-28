@@ -1,0 +1,72 @@
+---
+/** 论文引用卡片。未核实的条目显示警示标记，不伪装成确定事实。 */
+import type { Reference } from '../data/research';
+
+interface Props {
+  ref: Reference;
+  compact?: boolean;
+}
+
+const { ref, compact = false } = Astro.props;
+const href = ref.url ?? (ref.arxiv ? `https://arxiv.org/abs/${ref.arxiv}` : undefined);
+---
+
+<div
+  class:list={[
+    'rounded-md border border-slate-200 bg-slate-50/50',
+    compact ? 'px-3 py-2' : 'px-3.5 py-3',
+  ]}
+>
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <p class:list={['font-medium text-slate-800', compact ? 'text-xs' : 'text-[13px]']}>
+        {
+          href ? (
+            <a href={href} target="_blank" rel="noopener noreferrer" class="hover:text-brand-700 hover:underline underline-offset-2">
+              {ref.title}
+            </a>
+          ) : (
+            ref.title
+          )
+        }
+      </p>
+
+      {(ref.authors || ref.year) && (
+        <p class="mt-0.5 text-[11px] text-slate-500">
+          {ref.authors && <span>{ref.authors}</span>}
+          {ref.authors && ref.year && <span class="mx-1 text-slate-300">·</span>}
+          {ref.year && <span class="tabular-nums">{ref.year}</span>}
+        </p>
+      )}
+
+      {ref.note && (
+        <p class="mt-1 text-[11px] leading-relaxed text-slate-500">{ref.note}</p>
+      )}
+
+      <div class="mt-1.5 flex flex-wrap items-center gap-2">
+        {
+          ref.arxiv && (
+            <a
+              href={`https://arxiv.org/abs/${ref.arxiv}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-600 ring-1 ring-inset ring-slate-200 hover:text-brand-700"
+            >
+              arXiv:{ref.arxiv}
+            </a>
+          )
+        }
+        {
+          !ref.verified && (
+            <span
+              class="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 ring-1 ring-inset ring-amber-200"
+              title="该条目的文献标识尚未核实，引用前请自行确认"
+            >
+              引用待核实
+            </span>
+          )
+        }
+      </div>
+    </div>
+  </div>
+</div>

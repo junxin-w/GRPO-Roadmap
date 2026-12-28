@@ -1,0 +1,83 @@
+import MethodFigure from '../../components/MethodFigure.astro';
+import Section from '../../components/Section.astro';
+import UpdateStages from '../../components/UpdateStages.astro';
+
+<Section id="problem" kind="study">
+两个正优势 token 的概率比分别为 1.19 和 1.21。用 1.2 作上界，前一个位置还能正常学习，后一个位置的裁剪项已经没有梯度。两者离旧策略的距离只差一点，更新强度却突然跳变。
+
+直接去掉限制又会让少数特别大的概率比放大更新。能否让接近 1 的位置照常学习，偏得越远就逐步减弱信号？
+</Section>
+
+<Section id="methodology" kind="study">
+<UpdateStages slug="sapo" />
+
+### 把突变的裁剪边界换成连续衰减
+
+SAPO 仍为每个 token 计算当前策略与采样策略的概率比 $r$，也保留组内相对优势 $A$。它用一条光滑曲线替代硬裁剪，给偏离 1 越远的概率比乘上越小的衰减因子。
+
+<MethodFigure kind="sapo" />
+
+图中纵轴是乘在 $A\nabla\log\pi_\theta$ 前的系数。对正优势 token，GRPO 的概率比一旦超过上界，这个系数就变为零。SAPO 的系数随概率比连续变化。
+
+### 从概率比得到一个软门控
+
+SAPO 用 sigmoid 构造收益函数。
+
+$$
+f_\tau(r)=\frac4\tau\,\sigma\!\left(\tau(r-1)\right),
+\qquad \sigma(z)=\frac1{1+e^{-z}}.
+$$
+
+把 token 的收益写成 $f_\tau(r)A$，先在每条回答内取平均，再对回答取平均。$r=1$ 表示这个已生成 token 在新旧策略下概率相同；越远离 1，门控越接近饱和。系数 $4/\tau$ 让 $f_\tau'(1)=1$，保证在新旧策略相同时，局部梯度与未裁剪目标 $rA$ 对齐。
+
+### 为什么它仍能学习，又不会无限放大？
+
+设 $p=\sigma(\tau(r-1))$。对参数求导，有：
+
+$$
+\nabla\bigl[f_\tau(r)A\bigr]
+=\underbrace{4p(1-p)}_{w(r)}\,rA\nabla\log\pi_\theta.
+$$
+
+未裁剪时，乘在 $A\nabla\log\pi_\theta$ 前的是概率比 $r$。SAPO 再乘一个门值 $w(r)$，所以图上画的是两者的乘积 $r\,w(r)$。
+
+取 $\tau=1$，看概率比从 1 增大到 4 的过程。
+
+| 概率比 $r$ | 门值 $w(r)$ | 实际梯度系数 $r\,w(r)$ |
+| ---: | ---: | ---: |
+| 1 | 1.000 | 1.000 |
+| 2 | 0.786 | 1.573 |
+| 4 | 0.181 | 0.723 |
+
+从 1 到 2，门值变小，但概率比翻倍，实际系数仍然上升。到了 4，门值衰减得更快，实际系数才降到 1 以下。
+
+### 正负优势为什么用不同参数？
+
+正优势推动提高已采样 token 的概率；负优势则降低它，同时通过 softmax 的归一化间接抬高其他 token。SAPO 使用不对称温度，让负优势分支衰减得更快：
+
+$$
+\tau=\begin{cases}
+\tau_{\mathrm{pos}},&A>0,\\
+\tau_{\mathrm{neg}},&A\le0,
+\end{cases}
+\qquad \tau_{\mathrm{neg}}>\tau_{\mathrm{pos}}.
+$$
+
+在同一个偏离 1 的概率比下，$\tau$ 越大，门值越小。实验取 $\tau_{\mathrm{pos}}=1.0$、$\tau_{\mathrm{neg}}=1.05$，因此负优势一侧衰减更快。
+
+实现时可以直接对 $-f_\tau(r)A$ 求导。若用加权对数概率写损失，则固定完整系数 $r\,w(r)$，只对当前策略的对数概率求导，两种写法的梯度一致。
+</Section>
+
+<Section id="analysis" kind="study">
+### 只改负优势一侧，稳定性就有差别
+
+用 Qwen3-30B-A3B-Base 的冷启动模型训练数学推理，每批回答拆成四个小批次更新。固定正优势温度为 1.0，比较三个负优势温度。设为 0.95 时训练最不稳定，设为 1.0 时两侧对称，设为 1.05 时最稳定。
+
+如果只记录所有 token 的平均门值，就看不出差异来自哪一侧。可以先按优势正负分开，再看高概率比位置实际乘上的系数。
+
+### 每批更新四次时，SAPO 在这组数学训练中保持稳定
+
+上面的四次更新设置下，GSPO 和加入路由重放的 GRPO 在早期出现训练崩溃，SAPO 能持续改善 AIME 2025、HMMT 2025 和 BeyondAIME 上的表现，按每题 16 次采样估计平均单次正确率。
+
+换到 Qwen3-VL-30B-A3B 的多模态训练，每批只拆成两次更新，SAPO 在相同算力预算下也优于这两个对照。后一次更新使用的数据离当前策略有多远，会随拆分次数变化。比较温度时应先把这个设置固定下来。
+</Section>

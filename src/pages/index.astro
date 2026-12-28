@@ -1,0 +1,63 @@
+---
+import { base } from '../site.mjs';
+import ResearchLayout from '../layouts/ResearchLayout.astro';
+import ResearchBanner from '../components/ResearchBanner.astro';
+import MethodCard from '../components/MethodCard.astro';
+import ProblemDirectory from '../components/ProblemDirectory.astro';
+import { coreAlgorithm, relatedAlgorithms } from '../data/research';
+
+const core = coreAlgorithm();
+const introductions = [
+  { title: '基础概念', description: '从回答的评分与更新，理解奖励、价值和优势。', href: `${base}/foundations/` },
+  { title: '强化学习算法分类', description: '对比策略优化、价值优化和 Actor-Critic。', href: `${base}/algorithm-families/` },
+  { title: core.name, description: '组内优势估计、损失函数与训练问题。', href: `${base}/methods/${core.slug}/` },
+];
+---
+
+<ResearchLayout
+  title="强化学习 · Research Notes"
+  active="home"
+  description="从 GRPO 的训练机制出发，分析问题成因，比较不同改进方法。"
+>
+  <section id="core" aria-labelledby="h-core" class="scroll-mt-14 border-b border-slate-200">
+    <ResearchBanner
+      compact
+      headingId="h-core"
+      title="强化学习"
+      description="从 GRPO 的训练机制出发，分析问题成因，比较不同改进方法。"
+    >
+      <a class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-brand-200/70 bg-white/75 px-3 py-2 text-[13px] font-medium text-brand-700 hover:bg-white" href={`${base}/reading-list/`}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
+        </svg>
+        论文目录
+      </a>
+    </ResearchBanner>
+    <div class="mx-auto max-w-6xl px-4 py-5 sm:px-6">
+      <div class="grid gap-3 md:grid-cols-3">
+        {introductions.map(item=>(
+          <a href={item.href} class:list={['intro', { featured: item.title === core.name }]}>
+            <h2>{item.title}<span aria-hidden="true">→</span></h2>
+            <p>{item.description}</p>
+          </a>
+        ))}
+      </div>
+      <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <h2 class="text-[13px] text-slate-500">背景算法</h2>
+        {relatedAlgorithms().map(algorithm=><MethodCard algorithm={algorithm} />)}
+      </div>
+    </div>
+  </section>
+  <ProblemDirectory />
+</ResearchLayout>
+
+<style>
+  .intro{padding:17px 19px;border:1px solid #dce3ed;border-radius:13px;background:white;transition:border-color .2s}
+  .intro h2{display:flex;align-items:center;justify-content:space-between;color:#122244;font-size:17px;font-weight:650;line-height:1.5}
+  .intro span{color:#5068aa;font-weight:500;transition:transform .2s}
+  .intro p{margin-top:7px;color:#526279;font-size:13px;line-height:1.75}
+  .intro.featured{background:#eef3ff;border-color:#cddaf7}
+  .featured h2{color:#283a8a}
+  .intro:hover{border-color:#95abdf}
+  .intro:hover span{transform:translateX(4px)}
+</style>

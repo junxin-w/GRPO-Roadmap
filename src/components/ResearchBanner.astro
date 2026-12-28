@@ -1,0 +1,41 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  headingId: string;
+  compact?: boolean;
+}
+const { title, description, headingId, compact = false } = Astro.props;
+---
+
+<header class:list={['research-banner', { compact }]}>
+  <div class="inner relative mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+    <div>
+      <h1 id={headingId}>{title}</h1>
+      <p>{description}</p>
+    </div>
+    <slot />
+  </div>
+</header>
+
+<style>
+  .research-banner {
+    position: relative;
+    border-bottom: 1px solid #dfe7f0;
+    background: linear-gradient(108deg, #e8efff, #f4f8ff 38%, #f3fafc 64%, #def6ef);
+  }
+  .research-banner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(#537ab210 1px, transparent 1px),
+                      linear-gradient(90deg, #537ab210 1px, transparent 1px);
+    background-size: 36px 36px;
+    mask-image: linear-gradient(105deg, transparent 10%, black 70%, transparent);
+  }
+  .inner { padding-block: 26px; }
+  h1 { font-size: 30px; font-weight: 700; line-height: 1.25; letter-spacing: -.025em; color: #122244; }
+  p { margin-top: 6px; font-size: 14px; line-height: 1.6; color: #4b5c74; }
+  .compact .inner { padding-block: 19px; }
+  .compact h1 { font-size: 26px; }
+</style>

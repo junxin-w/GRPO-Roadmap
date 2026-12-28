@@ -1,0 +1,333 @@
+[
+  {
+    "name": "GRPO / DeepSeekMath",
+    "title": "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models",
+    "year": 2024,
+    "arxiv": "2402.03300",
+    "stage": "先建立基线",
+    "issues": [],
+    "focus": "原始 GRPO；组内优势、裁剪目标与 KL；也介绍过程监督。",
+    "experiment": "先跑通结果监督基线，固定模型、数据、奖励与预算，记录优势归一化、loss 聚合和 KL 配置。",
+    "read": "§4.1、Algorithm 1",
+    "note": "复现 GRPO 训练机制；不要求重做整篇论文的预训练。",
+    "slug": "grpo"
+  },
+  {
+    "name": "Dr. GRPO",
+    "title": "Understanding R1-Zero-Like Training: A Critical Perspective",
+    "year": 2025,
+    "arxiv": "2503.20783",
+    "stage": "第一轮对照",
+    "issues": [
+      "length-bias",
+      "difficulty-bias"
+    ],
+    "focus": "分析回答长度与奖励标准差归一化引入的偏置，调整 loss 分母并去除标准差缩放。",
+    "experiment": "分别改变长度分母和标准差归一化，再组合；比较正确率、正确/错误回答长度与每题梯度权重。",
+    "read": "§3 的 GRPO 分析与消融",
+    "note": "优先级较高：改动集中，便于在同一基线上隔离变量。",
+    "slug": "dr-grpo"
+  },
+  {
+    "name": "DAPO",
+    "title": "DAPO: An Open-Source LLM Reinforcement Learning System at Scale",
+    "year": 2025,
+    "arxiv": "2503.14476",
+    "stage": "第一轮对照",
+    "issues": [
+      "zero-advantage",
+      "length-bias",
+      "exploration",
+      "truncation"
+    ],
+    "focus": "Dynamic Sampling、Clip-Higher、Token-Level Loss、Overlong Reward Shaping，分别涉及有效信号、探索、聚合与截断。",
+    "experiment": "四项改动逐一加入，再比较组合；同时统计生成 token 成本，避免动态采样的额外预算混淆收益。",
+    "read": "§3.1–3.4",
+    "note": "先复现各项机制及消融；论文规模的结果复现需另行匹配训练资源。",
+    "slug": "dapo"
+  },
+  {
+    "name": "GSPO",
+    "title": "Group Sequence Policy Optimization",
+    "year": 2025,
+    "arxiv": "2507.18071",
+    "stage": "第一轮对照",
+    "issues": [
+      "off-policy"
+    ],
+    "focus": "使用长度归一化的序列重要性比和序列级裁剪，研究更新稳定性，尤其是 MoE 场景。",
+    "experiment": "同一数据下比较 token 级与序列级目标，并改变每批更新次数；观察比率分布、梯度与训练稳定性。",
+    "read": "§3–4",
+    "note": "密集模型实验可检验机制；MoE 稳定性结论需要对应架构实验。",
+    "slug": "gspo"
+  },
+  {
+    "name": "CISPO / MiniMax-M1",
+    "title": "MiniMax-M1: Scaling Test-Time Compute Efficiently with Lightning Attention",
+    "year": 2025,
+    "arxiv": "2506.13585",
+    "stage": "第一轮对照",
+    "issues": [
+      "exploration",
+      "hard-clipping"
+    ],
+    "focus": "裁剪并停止重要性权重的梯度，再用其加权 log-prob，保留部分原硬裁剪会丢弃的 token 学习信号。",
+    "experiment": "与基线使用相同采样和更新预算，比较有效梯度 token 比例、熵、正确率与裁剪阈值敏感性。",
+    "read": "§3.1 的 CISPO",
+    "note": "这里只复现 CISPO，不要求复现整个 MiniMax-M1 模型与训练系统。",
+    "slug": "cispo"
+  },
+  {
+    "name": "SAPO",
+    "title": "Soft Adaptive Policy Optimization",
+    "year": 2025,
+    "arxiv": "2511.20347",
+    "stage": "第一轮对照",
+    "issues": [
+      "hard-clipping",
+      "off-policy"
+    ],
+    "focus": "以温度控制的平滑门控替代硬裁剪，在抑制离策略更新的同时保留学习信号。",
+    "experiment": "在同一基线上比较硬裁剪与软门控，扫描正负优势温度，记录稳定性和有效更新。",
+    "read": "§3–4",
+    "note": "建议在 GRPO、GSPO 和 CISPO 对照建立后再加入。",
+    "slug": "sapo"
+  },
+  {
+    "name": "AVSPO",
+    "title": "Advantage Collapse in Group Relative Policy Optimization: Diagnosis and Mitigation",
+    "year": 2026,
+    "arxiv": "2605.21125",
+    "stage": "按问题扩展",
+    "issues": [
+      "zero-advantage"
+    ],
+    "focus": "诊断同分组导致的优势坍塌，以虚拟奖励参与归一化统计，恢复真实回答的学习信号。",
+    "experiment": "先测同分组/优势坍塌比例，再与 DAPO 动态采样比较；匹配总采样成本。",
+    "read": "诊断指标、AVSPO 方法与消融",
+    "note": "重点检查全对、全错组以及不同难度题目的行为。",
+    "slug": "avspo"
+  },
+  {
+    "name": "Clip-Cov & KL-Cov",
+    "title": "The Entropy Mechanism of Reinforcement Learning for Reasoning Language Models",
+    "year": 2025,
+    "arxiv": "2505.22617",
+    "stage": "按问题扩展",
+    "issues": [
+      "exploration"
+    ],
+    "focus": "限制少量推动分布集中的 token 更新。",
+    "experiment": "比较全局正则化和局部约束下的熵与正确率。",
+    "read": "图 8–10、表 1–2",
+    "note": "",
+    "slug": "clip-cov-kl-cov"
+  },
+  {
+    "name": "QAE",
+    "title": "Quantile Advantage Estimation: Stabilizing RLVR for LLM Reasoning",
+    "year": 2025,
+    "arxiv": "2509.22611",
+    "stage": "按问题扩展",
+    "issues": [
+      "exploration"
+    ],
+    "focus": "用组内分位数决定哪些回答参与更新。",
+    "experiment": "固定裁剪参数，对比均值基线和分位数基线下的正负优势占比。",
+    "read": "图 2、3、5、6",
+    "note": "",
+    "slug": "qae"
+  },
+  {
+    "name": "DRA-GRPO",
+    "title": "DRA-GRPO: Your GRPO Needs to Know Diverse Reasoning Paths for Mathematical Reasoning",
+    "year": 2025,
+    "arxiv": "2505.09655",
+    "stage": "按问题扩展",
+    "issues": [
+      "exploration"
+    ],
+    "focus": "按组内语义相似度调整每条回答的奖励。",
+    "experiment": "在相同采样预算下比较正确率、重复路径占比和奖励计算耗时。",
+    "read": "图 3、表 3–4、附录 C",
+    "note": "",
+    "slug": "dra-grpo"
+  },
+  {
+    "name": "Pass@k Training",
+    "title": "Pass@k Training for Adaptively Balancing Exploration and Exploitation of Large Reasoning Models",
+    "year": 2025,
+    "arxiv": "2508.10751",
+    "stage": "按问题扩展",
+    "issues": [
+      "exploration"
+    ],
+    "focus": "用多次尝试至少答对一次的目标估计优势。",
+    "experiment": "固定生成量，对比随机分组和解析估计下的 pass@1 与 pass@k。",
+    "read": "式 (6)、(11)–(15)、图 8–13",
+    "note": "",
+    "slug": "pass-at-k"
+  },
+  {
+    "name": "Scaf-GRPO",
+    "title": "Scaf-GRPO: Scaffolded Group Relative Policy Optimization for Enhancing LLM Reasoning",
+    "year": 2025,
+    "arxiv": "2510.19807",
+    "stage": "按问题扩展",
+    "issues": [
+      "zero-advantage"
+    ],
+    "focus": "给持续全错的题逐级加提示，答对后替换一条失败轨迹。",
+    "experiment": "比较立即指导与延后指导时，无提示评测的正确率。",
+    "read": "式 (4)、表 2、附录 G",
+    "note": "",
+    "slug": "scaf-grpo"
+  },
+  {
+    "name": "HINT",
+    "title": "Don't Tell the Answer, Truly Guide the Reasoning During RL Rollouts",
+    "year": 2025,
+    "arxiv": "2510.09388",
+    "stage": "按问题扩展",
+    "issues": [
+      "zero-advantage",
+      "off-policy"
+    ],
+    "focus": "给全错组提供解题方向，按更新亲和度调整整组权重。",
+    "experiment": "比较答案提示和策略提示下的有效更新比例与无提示评测。",
+    "read": "图 2、4、5，式 (2)–(6)",
+    "note": "",
+    "slug": "hint"
+  },
+  {
+    "name": "LUFFY",
+    "title": "Learning to Reason under Off-Policy Guidance",
+    "year": 2025,
+    "arxiv": "2504.14945",
+    "stage": "按问题扩展",
+    "issues": [
+      "zero-advantage",
+      "off-policy"
+    ],
+    "focus": "把教师轨迹与自主回答放进同一组，调整示范 token 的梯度权重。",
+    "experiment": "比较混合采样、加入权重变换和移除在线裁剪的效果。",
+    "read": "图 2、5–6，附录 E、F",
+    "note": "",
+    "slug": "luffy"
+  },
+  {
+    "name": "MINER",
+    "title": "Miner: Mining Intrinsic Mastery for Data-Efficient RL in Large Reasoning Models",
+    "year": 2026,
+    "arxiv": "2601.04731",
+    "stage": "按问题扩展",
+    "issues": [
+      "zero-advantage"
+    ],
+    "focus": "针对全对同分组，用旧策略的不确定性构造内在奖励，结合 token 焦点加权与 batch 级优势校准，恢复学习信号。",
+    "experiment": "固定 GRPO 基线与采样预算，分别去掉内在奖励、token 焦点加权和优势校准，比较全对组的信号利用与最终正确率。",
+    "read": "§3.1–3.3、图 2、附录 E；官方代码的 miner 优势估计",
+    "note": "论文主方法针对全对组（PH）；全错组不属于这条内在正奖励分支。",
+    "slug": "miner"
+  },
+  {
+    "name": "IS-GRPO / 归一化分析",
+    "title": "Why GRPO Needs Normalization: A Local-Curvature Perspective on Adaptive Gradients",
+    "year": 2026,
+    "arxiv": "2601.23135",
+    "stage": "按问题扩展",
+    "issues": [
+      "difficulty-bias"
+    ],
+    "focus": "从局部曲率解释归一化何时有益，并提出重要性采样变体 IS-GRPO。",
+    "experiment": "保留、移除归一化与 IS-GRPO 做对照；按题目难度和奖励方差拆分观察。",
+    "read": "§3–4；以 v2 为准",
+    "note": "与 Dr. GRPO 对照阅读，不能把标准差归一化一概视为应删除的缺陷。",
+    "slug": "is-grpo"
+  },
+  {
+    "name": "VESPO",
+    "title": "VESPO: Variational Sequence-Level Soft Policy Optimization for Stable Off-Policy LLM Training",
+    "year": 2026,
+    "arxiv": "2602.10693",
+    "stage": "按问题扩展",
+    "issues": [
+      "off-policy"
+    ],
+    "focus": "通过变分推导构造序列级重要性权重，处理策略陈旧与训练/推理不一致带来的不稳定。",
+    "experiment": "显式控制 rollout 陈旧程度和更新次数，比较 GRPO、GSPO、SAPO 与 VESPO 的稳定性和收益。",
+    "read": "方法推导、离策略实验与附录",
+    "note": "需要能够构造并测量离策略程度，不能只比较一次近似 on-policy 运行。",
+    "slug": "vespo"
+  },
+  {
+    "name": "CAPO",
+    "title": "CAPO: Towards Enhancing LLM Reasoning through Generative Credit Assignment",
+    "year": 2025,
+    "arxiv": "2508.02298",
+    "stage": "按问题扩展",
+    "issues": [
+      "credit-assignment"
+    ],
+    "focus": "借助生成式过程评判细化 token 信用分配，并通过多次评判提升反馈可靠性。",
+    "experiment": "与结果监督比较，再消融细粒度反馈和评判投票；计入额外评判模型成本。",
+    "read": "生成式信用分配方法与消融",
+    "note": "先准备可靠的过程评判流程，成本通常高于单纯修改 loss。",
+    "slug": "capo"
+  },
+  {
+    "name": "GDPO",
+    "title": "GDPO: Group reward-Decoupled Normalization Policy Optimization for Multi-reward RL Optimization",
+    "year": 2026,
+    "arxiv": "2601.05242",
+    "stage": "按问题扩展",
+    "issues": [
+      "multi-reward"
+    ],
+    "focus": "各奖励分别做组内归一化，聚合后再做 batch 级归一化，缓解多奖励差异被总分掩盖。",
+    "experiment": "在同一多奖励任务上比较先聚合与先归一化，分别报告每个奖励维度和约束满足率。",
+    "read": "§2–3",
+    "note": "单一奖励实验无法检验它的核心动机。",
+    "slug": "gdpo"
+  },
+  {
+    "name": "AdaPrefix-GRPO",
+    "title": "Max Out GRPO Signal: Adaptive Trace Prefix Control for Hard Reasoning Problems",
+    "year": 2026,
+    "arxiv": "2607.07674",
+    "stage": "外围方向",
+    "issues": [
+      "zero-advantage"
+    ],
+    "focus": "按训练表现自适应提供参考解答前缀，调节困难题目的学习信号，再逐步撤去辅助。",
+    "experiment": "比较无前缀、固定前缀与自适应前缀；最终用不含提示的独立测试检验能力。",
+    "read": "自适应前缀控制与评测",
+    "note": "需要参考解答；属于课程与辅助探索方向。"
+  },
+  {
+    "name": "PURE",
+    "title": "Stop Summation: Min-Form Credit Assignment Is All Process Reward Model Needs for Reasoning",
+    "year": 2025,
+    "arxiv": "2504.15275",
+    "stage": "外围方向",
+    "issues": [
+      "credit-assignment"
+    ],
+    "focus": "研究过程奖励中的 reward hacking，以 min-form 信用分配替代累积求和形式。",
+    "experiment": "固定过程奖励模型，对比两种信用分配，检查高奖励步骤重复、最终正确率与奖励偏差。",
+    "read": "PRM reward hacking 分析与 min-form 方法",
+    "note": "这是过程监督方向的补充研究，不是原始结果监督 GRPO 的必然缺陷。"
+  },
+  {
+    "name": "Prefix Grouper",
+    "title": "Prefix Grouper: Efficient GRPO Training through Shared-Prefix Forward",
+    "year": 2025,
+    "arxiv": "2506.05433",
+    "stage": "外围方向",
+    "issues": [],
+    "focus": "共享同组回答的公共前缀计算，减少重复前向开销。",
+    "experiment": "先验证数值与梯度一致性，再按前缀长度和组大小比较显存、吞吐与总训练时间。",
+    "read": "Shared-Prefix Forward 与效率实验",
+    "note": "属于系统实现优化，不必改变 GRPO 的学习目标。"
+  }
+]

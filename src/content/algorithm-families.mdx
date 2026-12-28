@@ -1,0 +1,350 @@
+<section id="objective">
+
+## 共同目标 · 让平均回报更高
+
+解方程 $x^2-5x+6=0$，第一步可以**因式分解**，也可以**套求根公式**。把题目看作状态 $s$，把两种解法看作两个动作。假设答对得 1 分，答错得 0 分，只在最后评分，且不打折扣。
+
+两条路都能解出答案，但模型用某种解法时可能更容易算错。我们希望它反复做题时，平均能拿到更高的分数。在这个例子里，**最大化期望回报就等于提高答对的概率**。
+
+$$
+J(\theta)=\mathbb E_{\tau\sim P_\theta}[R(\tau)]
+=\sum_\tau P_\theta(\tau)R(\tau)
+$$
+
+一条完整的解题过程记作 $\tau$。策略决定了各种解题过程出现的概率 $P_\theta(\tau)$，而 $R(\tau)$ 是这次解题的总回报。
+
+</section>
+
+<section id="policy">
+
+## 策略优化 · 直接学怎么选
+
+策略 $\pi_\theta(a\mid s)$ 直接给出每个动作的选择概率。假设模型有 **60%** 的概率选因式分解，**40%** 的概率选求根公式。这次它选了求根公式，最后答对了。
+
+用最简单的策略梯度方法 REINFORCE，把这次的回报乘在每一步的对数概率梯度上。
+
+$$
+R(\tau)\sum_{t=1}^{T}\nabla_\theta\log\pi_\theta(a_t\mid s_t)
+$$
+
+这次得了 1 分，更新会倾向于提高所选动作的概率。如果答错得 0 分，在这个不加基线的版本里，这条轨迹对更新的贡献就是零。
+
+<details class="derivation">
+<summary>为什么梯度里有对数概率？</summary>
+
+**计算目标函数的梯度**
+
+对一条给定的轨迹 $\tau$，回报 $R(\tau)$ 不显式依赖策略参数 $\theta$，因此只需对轨迹概率求导。
+
+$$
+\nabla_\theta J(\theta)
+= \sum_\tau R(\tau)\nabla_\theta P_\theta(\tau)
+$$
+
+**引入对数求导技巧（Log-Derivative Trick）**
+
+为了把梯度写成期望形式，利用对数求导公式
+
+$$
+\nabla_\theta \log P_\theta(\tau)
+= \frac{\nabla_\theta P_\theta(\tau)}{P_\theta(\tau)}
+$$
+
+将其变形并代入上式，得到
+
+$$
+\begin{aligned}
+\nabla_\theta P_\theta(\tau)
+&= P_\theta(\tau)\nabla_\theta \log P_\theta(\tau) \\
+\nabla_\theta J(\theta)
+&= \sum_\tau P_\theta(\tau)R(\tau)
+   \nabla_\theta \log P_\theta(\tau)
+\end{aligned}
+$$
+
+**分解轨迹概率**
+
+轨迹概率由初始状态分布、策略概率和环境转移概率共同决定。取对数后，连乘变成求和。初始状态分布和环境转移概率与 $\theta$ 无关，求导后只剩下策略项。
+
+$$
+\nabla_\theta \log P_\theta(\tau)
+= \sum_{t=1}^{T}\nabla_\theta \log \pi_\theta(a_t\mid s_t)
+$$
+
+代入后，将对轨迹的加权求和写成期望。
+
+$$
+\nabla_\theta J(\theta)
+= \mathbb E_{\tau\sim P_\theta}\left[
+  R(\tau)\sum_{t=1}^{T}\nabla_\theta \log \pi_\theta(a_t\mid s_t)
+\right]
+$$
+
+**蒙特卡洛采样估计**
+
+实际训练时很难遍历所有轨迹，因此用当前策略采样 $G$ 条轨迹，以样本均值估计上述期望。
+
+$$
+\widehat{\nabla_\theta J(\theta)}
+= \frac{1}{G}\sum_{i=1}^{G} R(\tau_i)
+  \sum_{t=1}^{T_i}\nabla_\theta \log \pi_\theta(a_{i,t}\mid s_{i,t})
+$$
+
+</details>
+
+</section>
+
+<section id="value">
+
+## 价值优化 · 先估计每个选择能得多少分
+
+现在让模型分别预测，先选因式分解和先选求根公式，随后继续解题，各能拿到多少回报。这个预测就是动作价值 $Q(s,a)$。
+
+假设模型给两种解法的估计分别是 **0.8** 和 **0.7**。按贪心规则，它会选因式分解。两个数可以加起来超过 1，因为它们分别估计选定某种解法后的成功率。
+
+**预测怎么改进？** 假设这次为了探索选了求根公式，最后得了 1 分。用蒙特卡洛方法更新时，预测误差为 $1-0.7=0.3$，于是把这次选择的价值估计往 1 调高一点。
+
+如果还没解完，也可以像 Q-learning 那样，用这一步的奖励加上下一状态的最高估计价值构造目标。
+
+$$
+y_t=r_t+\gamma\max_{a'}Q(s_{t+1},a')
+$$
+
+<details class="derivation">
+<summary>从回报到贝尔曼最优方程</summary>
+
+**定义动作价值函数**
+
+记 $G_t$ 为从第 $t$ 步开始的回报，$\gamma$ 为折扣因子。
+
+$$
+G_t = \sum_{k=t}^{T}\gamma^{k-t}r_k
+$$
+
+动作价值 $Q^\pi(s_t,a_t)$ 表示在状态 $s_t$ 下执行动作 $a_t$，之后按照策略 $\pi$ 行动所能获得的期望回报。
+
+$$
+Q^\pi(s_t,a_t) = \mathbb E_\pi[G_t\mid s_t,a_t]
+$$
+
+**从最优动作价值得到最优策略**
+
+对所有后续策略取最大值，得到最优动作价值函数。
+
+$$
+Q^*(s_t,a_t) = \max_\pi Q^\pi(s_t,a_t)
+$$
+
+只要学到 $Q^*$，在每个状态下选择动作价值最大的动作，就能得到最优策略。
+
+$$
+\pi^*(s_t) \in \arg\max_a Q^*(s_t,a)
+$$
+
+**贝尔曼最优方程（Bellman Optimality Equation）**
+
+将回报拆成即时奖励与折扣后的未来回报。
+
+$$
+G_t = r_t + \gamma G_{t+1}
+$$
+
+代入 $Q^*$ 的定义。到达下一状态 $s_{t+1}$ 后，最优策略会选择动作价值最大的动作，因此
+
+$$
+\begin{aligned}
+Q^*(s_t,a_t)
+&= \max_\pi \mathbb E_\pi
+   [r_t + \gamma G_{t+1}\mid s_t,a_t] \\
+&= \mathbb E\left[
+   r_t + \gamma \max_{a'}Q^*(s_{t+1},a')
+   \mid s_t,a_t\right]
+\end{aligned}
+$$
+
+**将价值学习转化为回归问题**
+
+我们希望用 $Q_\theta$ 近似 $Q^*$。由于 $Q^*(s_t,a_t)$ 未知，无法直接用它作为训练标签，因此需要构造目标价值 $y_t$。
+
+根据上面的贝尔曼最优方程，即时奖励 $r_t$ 可以从环境中获得，下一状态的最优价值则可以用当前的价值估计来近似。用已有的价值估计构造新的学习目标，称为**自举（Bootstrapping）**。
+
+为什么这样能逐步逼近 $Q^*$？当 $0\leq\gamma<1$ 时，每做一次精确的贝尔曼最优迭代，最大绝对误差至多为上一轮的 $\gamma$ 倍。用样本训练神经网络时，仅靠增加数据量不能保证收敛到 $Q^*$。
+
+</details>
+
+<details class="derivation">
+<summary>怎样用预测误差更新价值网络？</summary>
+
+不同算法构造 $y_t$ 的方式不同。给定 $N$ 个样本及其目标价值，就可以通过最小化均方误差来训练 $Q_\theta$。
+
+$$
+\mathcal L(\theta)
+= \frac{1}{2N}\sum_{t=1}^{N}
+  [Q_\theta(s_t,a_t)-y_t]^2
+$$
+
+**计算损失函数的梯度**
+
+在本次更新中，将 $y_t$ 视为常数。根据链式法则，得到
+
+$$
+\nabla_\theta\mathcal L(\theta)
+= \frac{1}{N}\sum_{t=1}^{N}
+  [Q_\theta(s_t,a_t)-y_t]
+  \nabla_\theta Q_\theta(s_t,a_t)
+$$
+
+记价值估计误差为 $\delta_t = y_t - Q_\theta(s_t,a_t)$，则梯度下降的更新方向为
+
+$$
+-\nabla_\theta\mathcal L(\theta)
+= \frac{1}{N}\sum_{t=1}^{N}
+  \delta_t\,\nabla_\theta Q_\theta(s_t,a_t)
+$$
+
+</details>
+
+<details class="derivation">
+<summary>从蒙特卡洛到 Double DQN，更新目标有什么区别？</summary>
+
+| 算法 | 目标价值 $y_t$ |
+| --- | --- |
+| Monte Carlo | $G_t$ |
+| SARSA | $r_t + \gamma Q(s_{t+1},a_{t+1})$ |
+| Q-learning | $r_t + \gamma \max_{a'}Q(s_{t+1},a')$ |
+| DQN | $r_t + \gamma \max_{a'}Q_{\theta^-}(s_{t+1},a')$ |
+| Double DQN | $r_t + \gamma Q_{\theta^-}(s_{t+1},\arg\max_{a'}Q_\theta(s_{t+1},a'))$ |
+
+其中，SARSA 使用下一步实际选择的动作 $a_{t+1}$。DQN 用目标网络 $Q_{\theta^-}$ 选择并评估动作，Double DQN 用当前网络 $Q_\theta$ 选动作，再用目标网络评估。若 $s_{t+1}$ 为终止状态，未来回报为零，$y_t=r_t$。
+
+</details>
+
+</section>
+
+<section id="actor-critic">
+
+## Actor-Critic · 学怎么选，也学怎样评价
+
+**Actor** 仍然按策略选择解法。**Critic** 在选之前先估计，按当前策略做这道题，平均能拿多少分。这个预期就是基线 $V_\phi(s)$。
+
+沿用前面的数字。假设按当前策略继续解题，两种解法的成功率分别是 0.8 和 0.7。Actor 按 60% 和 40% 的概率选择它们，平均得分就是 $0.6\times0.8+0.4\times0.7=0.76$。Critic 学的就是这个平均值。
+
+假设 Critic 已经估准了，Actor 这次选了求根公式。用这一次的回报 $G_t$ 估计动作价值，就能算出这次表现比预期好多少。
+
+$$
+\hat A_t=G_t-V_\phi(s_t)
+$$
+
+- **答对时**，优势估计为 $1-0.76=+0.24$，Actor 倾向于提高这次选择的概率。
+- **答错时**，优势估计为 $0-0.76=-0.76$，Actor 也能从这次失败中得到降低概率的信号。
+
+一次答对可以得到正的优势估计。多次选择求根公式后，平均优势会接近 $0.7-0.76=-0.06$。这就解释了为什么偶尔成功的解法，长期来看仍可能被减少使用。
+
+Critic 同时用观察到的回报修正自己的预测。合适的基线能减小策略梯度的波动，但也需要额外训练一个价值函数。
+
+<details class="derivation">
+<summary>怎样用蒙特卡洛或单步时序差分估计优势？</summary>
+
+$$
+A^\pi(s_t,a_t) = Q^\pi(s_t,a_t)-V^\pi(s_t)
+$$
+
+用 $V_{\phi_k}(s_t)$ 估计状态价值。下面两种写法的区别在于如何估计动作价值 $Q^\pi(s_t,a_t)$。
+
+**蒙特卡洛（MC）**
+
+$$
+\hat A_t^{\mathrm{MC}}
+= \underbrace{G_t}_{\hat Q(s_t,a_t)} - V_{\phi_k}(s_t)
+$$
+
+当只有最终得分且 $\gamma=1$ 时，每一步的 $G_t$ 都等于最终得分，但每一步的基线可以不同。
+
+**单步时序差分（TD）**
+
+先在 $s_t$ 执行动作 $a_t$，得到奖励 $r_t$ 并到达 $s_{t+1}$。从下一步起，动作重新由策略 $\pi$ 选择，所以剩余回报的条件期望就是 $V^\pi(s_{t+1})$。
+
+$$
+\begin{aligned}
+Q^\pi(s_t,a_t)
+&= \mathbb E_\pi[G_t\mid s_t,a_t] \\
+&= \mathbb E_\pi[r_t+\gamma G_{t+1}\mid s_t,a_t] \\
+&= \mathbb E_{r_t,s_{t+1}\mid s_t,a_t}
+   \big[r_t+\gamma V^\pi(s_{t+1})\big]
+\end{aligned}
+$$
+
+动作 $a_t$ 体现在 $r_t$ 和 $s_{t+1}$ 的条件分布中。用一次采样估计上式，得到
+
+$$
+\hat A_t^{\mathrm{TD}}
+= \underbrace{r_t+\gamma V_{\phi_k}(s_{t+1})}_{\hat Q(s_t,a_t)}
+- V_{\phi_k}(s_t)
+= \delta_t
+$$
+
+</details>
+
+<details class="derivation">
+<summary>Critic 与 Q-learning 估计的价值有什么区别？</summary>
+
+- **Q-learning** 用 $Q_\theta(s,a)$ 逼近最优动作价值 $Q^*(s,a)$。它回答的是“先做动作 $a$，之后都按最优策略行动，平均能获得多少回报？”比较各个动作的预测值，就能选出估计价值最高的动作。
+- **这里的 Critic** 用 $V_\phi(s)$ 逼近当前策略的状态价值 $V^\pi(s)$。它回答的是“从状态 $s$ 出发，按当前 Actor 的策略行动，平均能获得多少回报？”这个平均水平就是 Actor 判断本次表现好坏的基线。
+
+有些 Actor-Critic 算法也用 Critic 估计动作价值 $Q^\pi(s,a)$。区分时还要看后续动作遵循的是当前策略还是最优策略。
+
+</details>
+
+<details class="derivation">
+<summary>Actor 和 Critic 怎样一起更新？</summary>
+
+下面沿用单步 TD 的写法，记 $y_t=r_t+\gamma V_{\phi_k}(s_{t+1})$，$\hat A_t=y_t-V_{\phi_k}(s_t)$。
+
+本轮先固定算好的 $y_t$ 和 $\hat A_t$，再分别更新两个模型。
+
+Critic 让价值预测接近目标 $y_t$，单步损失为
+
+$$
+\ell_{\mathrm{critic},t}(\phi)
+= \frac{1}{2}\big[V_\phi(s_t)-y_t\big]^2
+$$
+
+Actor 用 $\hat A_t$ 给策略梯度加权，单步更新方向为
+
+$$
+\hat A_t\,\nabla_\theta\log\pi_\theta(a_t\mid s_t)
+$$
+
+$\hat A_t>0$ 时，Actor 倾向于提高该动作的概率，$\hat A_t<0$ 时则相反。
+
+**进入下一轮**
+
+更新后的 Actor 用 $\pi_{\theta_{k+1}}$ 重新采样，更新后的 Critic 用 $V_{\phi_{k+1}}$ 为这批新数据提供基线。随着策略改变，Critic 也会根据新的采样结果调整对回报的预测。
+
+**为什么要把 Actor 和 Critic 结合起来？**
+
+- **减小策略梯度的波动。** 不同状态下，拿到高回报的难度不同。Critic 给出各个状态下的预期回报，Actor 据此判断这一步比平时好多少。合适的基线可以降低策略梯度估计的方差。
+- **更早获得反馈。** 在上面的单步更新中，只要观察到奖励和下一状态，就能利用 Critic 对未来回报的估计计算优势，无需等整条轨迹结束。
+- **方便在连续动作空间中决策。** 动作可以连续取值时，找出使 $Q(s,a)$ 最大的动作往往很难。Actor 可以直接给出动作或动作分布，省去每次决策时的最大化求解。
+
+这种分工也有代价。训练 Critic 需要额外计算，单步自举还会把价值预测的误差带入优势估计，影响 Actor 的更新。
+
+</details>
+
+</section>
+
+<section id="comparison">
+
+## 三种方法对比
+
+| 方法 | 学习什么 | 下一步怎样选 |
+| --- | --- | --- |
+| 策略优化 | 策略 $\pi_\theta$ | 按策略给出的概率采样 |
+| 价值优化 | 动作价值 $Q$ | 贪心时选估计价值最高的动作 |
+| Actor-Critic | 策略和价值函数 | Actor 选动作，Critic 的估计帮助更新策略 |
+
+这三种思路有交集。Actor-Critic 也在优化策略，单独列出来是为了说明价值函数怎样参与更新。
+
+**GRPO 属于哪一类？** 它直接优化策略。为了判断一次回答比平时好多少，GRPO 对同一道题采样多条回答，用组内奖励作比较，省去了单独训练的 Critic。
+
+</section>

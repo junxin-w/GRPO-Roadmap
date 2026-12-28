@@ -1,0 +1,82 @@
+---
+const cases = [0, 1, 4, 7, 8];
+const fmt = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(3);
+function stats(correct: number, extra: number, correction: number) {
+  const n = 8 + extra;
+  const mean = (correct + extra) / n;
+  const sd = Math.sqrt(n * mean * (1 - mean) / (n - correction));
+  const advantage = (score: number) => fmt((score - mean) / (sd + 1e-6));
+  return [extra ? 'NGRPO' : 'GRPO', mean.toFixed(3), sd.toFixed(3),
+    correct ? advantage(1) : '—', correct < 8 ? advantage(0) : '—'];
+}
+const comments = [
+  '8 条都错。加进来的 1 抬高了均值，8 条真实回答都得到负优势。',
+  '只有 1 条答对。正确回答得到的正优势减小，7 条错答各自受到的惩罚加重。',
+  '一半答对。原来正负优势大小相同，加一个满分后，每条错答的优势绝对值更大。',
+  '只错 1 条。原来的均值已接近 1，虚拟满分对均值的影响很小。',
+  '8 条全对。再加满分也没有差异。这里展示过滤前的计算，实际训练跳过这一组。'
+];
+---
+<figure class="ngr" data-ngr>
+  <figcaption>同一题采样 8 条 <span>每条回答的优势</span></figcaption>
+  <div class="actions">
+    <div class="options" role="group" aria-label="真实回答中答对的条数">
+      {cases.map(n => <button type="button" data-hits={n} aria-pressed={n === 0}>{n === 0 ? '全错' : n === 8 ? '全对' : n + ' 条对'}</button>)}
+    </div>
+    <div class="options" role="group" aria-label="标准差计算方式">
+      <button type="button" data-ddof="0" aria-pressed="true">总体标准差</button>
+      <button type="button" data-ddof="1" aria-pressed="false">官方代码</button>
+    </div>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    {cases.map((hits,i) => <div data-case={hits} hidden={i !== 0}>
+      <div class="scores" aria-label={'实际答对 ' + hits + ' 条，另加一个虚拟满分'}>
+        {Array.from({length:8},(_,j) => <span class:list={{hit:j<hits}}>{j<hits ? 1 : 0}</span>)}
+        <b>+</b><span class="extra">1</span><small>虚拟满分</small>
+      </div>
+      <table>
+        <thead><tr><th>方法</th><th>均值</th><th>标准差</th><th>答对时的优势</th><th>答错时的优势</th></tr></thead>
+        {[0,1].map(correction => <tbody data-std={correction} hidden={correction !== 0}>
+          {[0,1].map(extra => <tr>{stats(hits,extra,correction).map((v,k) => k===0 ? <th scope="row">{v}</th> : <td>{v}</td>)}</tr>)}
+        </tbody>)}
+      </table>
+      <div class="explain">{comments[i]}</div>
+    </div>)}
+  </div>
+  <div class="note">同样是 9 个分数，算总体方差时除以 9，官方代码用 torch.std 默认的样本方差，除以 8。切换时均值不变，优势大小会略有差异。</div>
+</figure>
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-ngr]')) {
+    for (const [option, pane] of [['data-hits','data-case'],['data-ddof','data-std']]) {
+      const buttons = root.querySelectorAll<HTMLButtonElement>('['+option+']');
+      const panels = root.querySelectorAll<HTMLElement>('['+pane+']');
+      buttons.forEach(button => button.addEventListener('click', () => {
+        buttons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+        panels.forEach(p => p.hidden = p.getAttribute(pane) !== button.getAttribute(option));
+      }));
+    }
+  }
+</script>
+<style>
+  .ngr{margin:1.2rem 0;padding:16px;border:1px solid #dbe4ee;border-radius:12px;color:#334155;font-size:13px;font-variant-numeric:tabular-nums}
+  .ngr [hidden]{display:none}
+  figcaption{font-weight:650;color:#0f172a}
+  figcaption span{margin-left:8px;color:#64748b;font-size:12px;font-weight:400}
+  .actions,.options,.scores{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .actions{margin:12px 0;justify-content:space-between}
+  .options{background:#f1f5f9;padding:3px;gap:2px;border-radius:8px}
+  button{cursor:pointer;padding:4px 10px;border-radius:6px;font-weight:600;font-size:12px}
+  button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #152d4920;color:#1d4ed8}
+  .scores{padding:9px 0;gap:6px}
+  .scores span{display:inline-grid;place-items:center;border-radius:6px;width:29px;height:29px;background:#f1f5f9;font-weight:600}
+  .scores .hit{background:#dcfce7;color:#166534}
+  .scores .extra{border:1px dashed #3b82f6;color:#1d4ed8;background:#eff6ff}
+  .scores b{padding:0 3px;color:#64748b}
+  .scores small{font-size:12px;color:#1d4ed8}
+  .ngr table{display:table;width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0 12px}
+  .ngr tr>*{padding:7px 5px;text-align:center;border:0;border-bottom:1px solid #e2e8f0}
+  .ngr th{font-weight:600}
+  .ngr thead th{color:#475569;background:#f8fafc}
+  .ngr tbody tr:last-child{color:#1e40af;background:#eff6ff;font-weight:600}
+  .note{color:#52657c;font-size:12px;margin-top:5px}
+</style>

@@ -1,0 +1,29 @@
+---
+import catalog from '../data/method-modalities.json';
+
+interface Props { slug?: string; }
+const { slug } = Astro.props;
+const entry = slug ? catalog[slug as keyof typeof catalog] : undefined;
+// FastRL 只展示文本扩展实验，其他方法沿用论文实际验证的模态。
+const visible = entry?.modalities.filter(m => slug !== 'fastrl' || m !== 'vision') ?? [];
+const evidence = slug === 'fastrl'
+  ? 'MATH 纯文本数学推理训练与 AIME 评测。'
+  : entry?.evidence;
+const labels: Record<string, string> = { text: '文本', vision: '视觉' };
+---
+
+{visible.length > 0 && <span class="inline-flex flex-wrap items-center gap-1.5" aria-label={`论文实验模态：${visible.map(modality => labels[modality]).join("、")}`} data-method-modalities={slug}>
+  {visible.map(modality => <span
+    data-modality={modality}
+    title={evidence ? `所收录论文的实验范围：${evidence}` : undefined}
+    class:list={[
+      'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ring-inset',
+      modality === 'vision' ? 'bg-violet-50 text-violet-700 ring-violet-200' : 'bg-sky-50 text-sky-700 ring-sky-200',
+    ]}
+  >
+    <svg aria-hidden="true" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+      {modality === 'vision' ? <><rect x="2" y="2.5" width="12" height="11" rx="2" /><circle cx="6" cy="6" r="1" /><path d="m3 12 4-4 2.5 2 2-2 2 2" /></> : <><path d="M3 3.5h10M8 3.5v9M5.5 12.5h5" /></>}
+    </svg>
+    {labels[modality]}
+  </span>)}
+</span>}

@@ -1,0 +1,62 @@
+---
+interface Props { mode: 'entropy' | 'sign' }
+const entropy=Astro.props.mode==='entropy';
+const options=entropy?['最高 20%','最高 50%','全部位置']:['1 对 3 错','2 对 2 错','3 对 1 错'];
+const values=[0.03,1.12,0.08,0.46,0.01,0.22,0.04,0.91,0.36,0.02];
+const ranked=[...values].sort((a,b)=>b-a);
+const signed=(n:number)=>(n>0?'+':'−')+Number(Math.abs(n).toFixed(3));
+---
+<figure data-selection>
+  <figcaption>{entropy?'同一批 10 个位置，哪些参与策略损失？':'同一道题采样 4 次，每条回答的优势是多少？'}</figcaption>
+  <div class="buttons">
+    {options.map((label,i)=><button type="button" aria-pressed={i===0}>{label}</button>)}
+  </div>
+  <div aria-live="polite">
+    {options.map((_,i)=>{
+      const n=[2,5,10][i],pos=i+1,neg=4-pos;
+      const ratio=pos/neg;
+      return <div data-panel hidden={i!==0}>
+        {entropy ? <>
+          <div class="rows">{['甲','乙'].map((label,k)=><div class="sequence"><strong>{label}</strong>
+            {values.slice(k*5,k*5+5).map((h,j)=><span class:list={{pick:h>=ranked[n-1]}}>
+              <small>位置 {j+1}</small>{h.toFixed(2)}<small>{h>=ranked[n-1]?'计入':'跳过'}</small>
+            </span>)}
+          </div>)}</div>
+          <p>按熵从高到低取 {n} 个位置。{i===0?'甲的第 2 位和乙的第 3 位入选，两个位置的损失相加后除以 2。':i===1?'甲入选 2 个，乙入选 3 个，合计损失除以 5。':'十个位置的损失相加后除以 10。'}</p>
+        </> : <>
+          <table><thead><tr><th>估计方式</th><th>每条答对</th><th>每条答错</th><th>全组求和</th></tr></thead>
+            <tbody>{[['GRPO',Math.sqrt(1/ratio),-Math.sqrt(ratio)],['只看正负',1,-1],['SignBalance',1,-ratio]].map(([label,a,b])=>
+              <tr><th>{label}</th><td>{signed(+a)}</td><td>{signed(+b)}</td><td>{Math.round(pos*(+a)+neg*(+b))}</td></tr>)}</tbody>
+          </table>
+          <p>SignBalance 给 {pos} 条答对的回答各 +1，剩下 {neg} 条错答平分 −{pos}。{i===2?'唯一的错答承担了全部负优势。':i===1?'此时三种算法给出的优势相同。':'唯一的正确回答不再被额外放大。'}</p>
+        </>}
+      </div>
+    })}
+  </div>
+</figure>
+<script>
+  document.querySelectorAll('[data-selection]').forEach(root=>{
+    const buttons=root.querySelectorAll('button');
+    const panels=root.querySelectorAll<HTMLElement>('[data-panel]');
+    buttons.forEach((button,i)=>button.addEventListener('click',()=>{
+      buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+      panels.forEach((panel,j)=>panel.hidden=i!==j);
+    }));
+  });
+</script>
+<style>
+  figure{margin:1.25rem 0;padding:18px;border:1px solid #dbe4ee;background:white;border-radius:12px;font-size:13px;font-variant-numeric:tabular-nums;color:#334155}
+  figcaption{font-size:14px;font-weight:650;color:#0f172a}
+  .buttons{display:inline-flex;gap:3px;border-radius:8px;background:#f1f5f9;padding:3px;margin:12px 0 15px}
+  button{padding:5px 12px;border-radius:6px;font-size:13px;cursor:pointer}
+  button[aria-pressed=true]{color:#1d4ed8;background:white;box-shadow:0 1px 4px #152d4920;font-weight:600}
+  .sequence{display:grid;align-items:center;grid-template-columns:24px repeat(5,1fr);gap:6px;margin-bottom:6px}
+  .sequence span{text-align:center;padding:6px 0;border-radius:6px;background:#f5f7fa;color:#526176;font-weight:600}
+  span.pick{background:#e5efff;color:#154bb1;box-shadow:inset 0 0 0 1px #aacaff}
+  small{display:block;font-size:11px;font-weight:400}
+  figure table{display:table;width:100%;margin:0;font-size:13px}
+  figure tr>*{padding:7px;text-align:center;border:0;border-bottom:1px solid #e2e8f0}
+  tbody tr:last-child>*{background:#eff6ff;color:#1e40af}
+  figure p{margin:12px 0 0;line-height:1.7;color:#1e40af}
+  [hidden]{display:none}
+</style>

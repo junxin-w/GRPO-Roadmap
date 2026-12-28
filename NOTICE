@@ -1,0 +1,70 @@
+GRPO-Roadmap contains only the reinforcement learning section of Research Notes.
+The following notice is retained from the original site. Its references to
+src/content/rl-original/ and public/rl-images/ describe material outside this export.
+
+THIRD-PARTY NOTICES
+
+This project includes content derived from the Datawhale "agentic-rl-lab"
+project. The original work is licensed under the Apache License, Version 2.0.
+
+  Project : agentic-rl-lab
+  Owner   : Datawhale (Datawhale China community) and the original authors
+  Source  : https://github.com/datawhalechina/agentic-rl-lab
+  License : Apache-2.0
+  License text: see LICENSE-Apache-2.0 in this directory
+
+--------------------------------------------------------------------------
+Scope of the derived content
+--------------------------------------------------------------------------
+
+The following paths in this repository contain migrated material:
+
+  src/content/rl-original/*.md
+      Markdown bodies converted from
+      agentic-rl-lab/experiments/<slug>/readme.md
+
+  public/rl-images/<slug>/*
+      Image assets copied verbatim from
+      agentic-rl-lab/experiments/<slug>/images/
+
+The text, figures, tables, code samples, experimental results and
+conclusions in those files are the work of the original authors.
+They are NOT the work of this site's owner.
+
+--------------------------------------------------------------------------
+Modifications made by this repository
+--------------------------------------------------------------------------
+
+For every migrated document, the following mechanical changes were applied.
+No experiment conclusion, measurement or claim was altered or added.
+
+  1. Relative image paths (./images/foo.png) were rewritten to absolute
+     site paths (/rl-images/<slug>/foo.png). Files were copied unchanged.
+  2. Relative document and script links were rewritten to either an
+     in-site route (e.g. /rl-lab/grpo) or an absolute upstream GitHub URL.
+  3. GitHub ```math fenced blocks were converted to $$ ... $$ display math
+     so that KaTeX can render them. The TeX source is unchanged.
+  4. Author social badges (Zhihu / Rednote / visitor counters) inside
+     <div align="center"> were removed; the links they pointed to are kept
+     instead, listed under a resources section at the end of the page.
+  5. The original H1 title was moved into frontmatter (originalTitle) and
+     is displayed in a labelled block above the article, so the page can
+     use its own heading hierarchy.
+  6. Files are wrapped in YAML frontmatter (title, sourceUrl, order) and
+     rendered through this site's layout.
+
+The unmodified originals are always available at the upstream repository
+and each page links back to the exact source file it was built from.
+
+--------------------------------------------------------------------------
+Unlicensed third-party assets
+--------------------------------------------------------------------------
+
+Some images referenced by the original documents belong to third parties
+(paper figures, dataset previews, screenshots, price references). Their
+rights remain with their respective owners. This site does not claim any
+right over them. Where the original document pointed to an external
+location, that original link is preserved instead of copying the asset.
+
+If you are a rights holder and believe an asset should not be mirrored
+here, please open an issue and it will be removed.

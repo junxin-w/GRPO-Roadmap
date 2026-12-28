@@ -1,0 +1,64 @@
+import Section from '../../components/Section.astro';
+import UpdateStages from '../../components/UpdateStages.astro';
+import PaperComparison from '../../components/PaperComparison.astro';
+import CovExample from '../../components/CovExample.astro';
+
+<Section id="problem" kind="study">
+模型刚开始学会解题时，策略熵会下降。值得关注的是，**熵在训练早期迅速降低，正确率随后停滞**。模型反复走熟悉的路径，很难再试到别的解法。
+
+假设一道题有两条路径。第二条的采样概率从 20% 降到 1% 后，独立采样 5 次，至少试到一次第二条路径的概率就从约 67% 降到了 5%。
+</Section>
+
+<Section id="methodology" kind="study">
+<UpdateStages slug="clip-cov-kl-cov" />
+
+<h3 id="cov-score" class="scroll-mt-24">从熵的变化定位到具体 token</h3>
+
+继续提高常见选项的概率，或者进一步压低罕见选项的概率，都可能使分布更集中。在小幅更新的近似下，对数概率与 logit 变化的协方差越偏正，熵就越倾向于下降。更新前还不知道 logit 会改变多少，可以用已知的优势来筛选位置。
+
+保留 GRPO 算出的优势。在一批回答的所有有效生成位置上，分别计算当前策略对实际生成 token 的平均对数概率 $\bar\ell$ 和平均优势 $\bar A$。每个位置对样本协方差的贡献为
+
+$$
+c_i=(\ell_i-\bar\ell)(A_i-\bar A).
+$$
+
+两个差值同为正或同为负，都会得到正分。表中 A 属于前者，D 属于后者。切换方法可以看到，同一批分数会选中不同的位置。
+
+<CovExample />
+
+<h3 id="clip-cov" class="scroll-mt-24">Clip-Cov · 屏蔽选中位置的策略梯度</h3>
+
+从[贡献分](#cov-score)落在指定区间的位置里均匀随机抽取，抽取数量按批次内全部有效位置数的一定比例计算。
+
+[上例](#cov-example)共有 4 个位置，A 和 D 的贡献分分别为 0.9 和 0.7，都落在 $[0.6,1.0]$ 内。假设抽取比例是 25%，就从这两个候选中抽 1 个。抽中 D 时，屏蔽 D 的策略梯度，其余位置照常更新。这样模型就少收到一次压低这个罕见 token 概率的信号。
+
+<h3 id="kl-cov" class="scroll-mt-24">KL-Cov · 约束选中位置的变化幅度</h3>
+
+按[贡献分](#cov-score)从高到低选取前 $k$ 比例的位置。[同一批数据](#cov-example)取前 25%，就选中分数最高的 A。保留 A 的策略梯度，同时在这个前缀上增加旧采样策略与当前策略之间的 KL 惩罚。选中位置的损失为
+
+$$
+L_i=-r_i A_i+\beta D_{\rm KL}(\pi_{\rm old}(\cdot|s_i)\,\|\,\pi_\theta(\cdot|s_i)).
+$$
+
+$r_i$ 是新旧策略的概率比，$\beta$ 控制惩罚强度。其他位置保留 $-r_iA_i$。
+</Section>
+
+<Section id="analysis" kind="study">
+### 稳住熵并不保证解题能力提高
+
+给所有位置加熵奖励时，系数设为 0.0001 或 0.001，熵的走势几乎不变。调到 0.005 后，熵稳定下来，解题表现却没有超过对照组。继续调到 0.01，熵又急剧上升。对所有位置施加相对于固定参考模型的 KL 惩罚，同样能稳住熵，但解题表现反而下降。
+
+只限制少量高协方差位置时，Clip-Cov 和 KL-Cov 在同一组数学评测中都超过了 GRPO。判断干预是否有效，需要把策略熵和验证集正确率放在一起看。
+
+<PaperComparison title="研究数据 · Qwen2.5-7B，七项数学评测平均分" unit="" rows={[['GRPO',38.6],['Clip-Higher',38.8],['Clip-Cov',40.4],['KL-Cov',40.6]]} />
+
+### 简单题更容易强化模型已有的偏好
+
+在 Qwen2.5-7B 去掉 PPO 裁剪目标的诊断实验中，按题统计整条回答的协方差，答对率较高的题通常有更大的正协方差。模型原本就容易生成的回答更常得到高优势，继续强化它们会使分布进一步集中。
+
+再看单个 token，训练第一步中，贡献值最高的 0.02% 位置平均为 5.654，全部位置的平均值只有 0.003。这解释了为什么值得单独处理少数位置。这里的 0.02% 只用于描述分布，实际干预比例需要另外设定。
+
+### 用熵预测表现，需要针对模型和任务重新拟合
+
+在没有额外熵奖励和 KL 惩罚的训练中，下游表现 $R$ 随策略熵 $H$ 下降而提高，随后逐渐接近平台。经验关系 $R=b-a\exp(H)$ 中的 $a$、$b$ 来自特定训练记录。换模型或任务后，不能直接沿用同一个目标熵。
+</Section>

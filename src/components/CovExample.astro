@@ -1,0 +1,93 @@
+---
+const logs = [-0.1, -1.6, -0.6, -1.7];
+const advantages = [1, 1, -1, -1];
+const mean = (xs: number[]) => xs.reduce((a,b) => a+b, 0) / xs.length;
+const rows = logs.map((l, i) => ({
+  token: 'ABCD'[i], l, a: advantages[i],
+  score: (l - mean(logs)) * (advantages[i] - mean(advantages)),
+}));
+const signed = (x: number) => (x > 0 ? '+' : '−') + Math.abs(x).toFixed(1);
+---
+<figure class="cov-demo" id="cov-example" data-cov-demo>
+  <figcaption>手算示例 <span>4 个位置 · 平均对数概率 −1 · 平均优势 0</span></figcaption>
+  <div class="options" role="group" aria-label="选择对照方法">
+    <button type="button" data-mode="clip" aria-pressed="true">Clip-Cov</button>
+    <button type="button" data-mode="kl" aria-pressed="false">KL-Cov</button>
+  </div>
+  <table aria-label="四个 token 的协方差贡献和更新方式">
+    <thead><tr><th>位置</th><th>log π</th><th>优势</th><th>贡献值</th><th>本次更新</th></tr></thead>
+    <tbody>
+      {rows.map(({token, l, a, score}) => (
+        <tr data-token={token} data-score={score} class:list={{selected: token === 'D'}}>
+          <th scope="row">{token}</th><td>{signed(l)}</td><td>{signed(a)}</td>
+          <td><span class="scale" aria-hidden="true"><i style={{width: Math.abs(score)*50+'%',left: (50+Math.min(score,0)*50)+'%'}}></i></span>{signed(score)}</td>
+          <td><span data-action>{token === 'D' ? '屏蔽梯度' : '正常更新'}</span></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <div class="explain">
+    <span aria-live="polite" data-explain>区间 [0.6, 1.0] 内有 A 和 D。随机抽 1 个，这次抽中 D。</span>
+    <button type="button" data-draw>重新抽取</button>
+  </div>
+  <div class="math-note">D 的两个差值都是负数，相乘得到 (−1.7 + 1) × (−1 − 0) = +0.7。</div>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-cov-demo]').forEach(demo => {
+    const rows = [...demo.querySelectorAll<HTMLElement>('[data-token]')];
+    const buttons = [...demo.querySelectorAll<HTMLButtonElement>('[data-mode]')];
+    const draw = demo.querySelector<HTMLButtonElement>('[data-draw]')!;
+    const message = demo.querySelector<HTMLElement>('[data-explain]')!;
+    const score = (row: HTMLElement) => Number(row.dataset.score);
+    const candidates = rows.filter(row => score(row) >= 0.6 && score(row) <= 1);
+    const top = rows.reduce((a,b) => score(a) > score(b) ? a : b);
+    let pick = candidates[candidates.length - 1];
+    function show(clip: boolean) {
+      const selected = clip ? pick : top;
+      buttons.forEach(btn => btn.setAttribute('aria-pressed', String((btn.dataset.mode === 'clip') === clip)));
+      rows.forEach(row => {
+        row.classList.toggle('selected', row === selected);
+        row.querySelector('[data-action]')!.textContent = row === selected ? (clip ? '屏蔽梯度' : '加 KL 惩罚') : '正常更新';
+      });
+      draw.hidden = !clip;
+      message.textContent = clip
+        ? '区间 [0.6, 1.0] 内有 A 和 D。随机抽 1 个，这次抽中 ' + selected.dataset.token + '。'
+        : '取分数最高的 25%，只有 A 入选。它保留策略梯度，同时受到 KL 约束。';
+    }
+    buttons.forEach(btn => btn.addEventListener('click', () => show(btn.dataset.mode === 'clip')));
+    draw.addEventListener('click', () => {
+      pick = candidates[Math.floor(Math.random() * candidates.length)];
+      show(true);
+      draw.textContent = '再次抽取';
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        pick.animate([{opacity: 0.35}, {opacity: 1}], {duration: 320});
+      }
+    });
+    const sync = () => {
+      if (location.hash === '#kl-cov' || location.hash === '#clip-cov') show(location.hash === '#clip-cov');
+    };
+    sync();
+    window.addEventListener('hashchange', sync);
+  });
+</script>
+<style>
+  .cov-demo {scroll-margin-top:6rem; margin:1.2rem 0; border:1px solid #dbe4ee; border-radius:12px; padding:16px; font-size:12px; color:#334155; background:white; font-variant-numeric:tabular-nums; container-type:inline-size}
+  figcaption,.options,.explain {display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  figcaption {font-size:13px; font-weight:650; color:#0f172a}
+  figcaption span,.math-note {font-size:11.5px; color:#52657c; font-weight:400}
+  .options {margin:12px 0; gap:3px; background:#f1f5f9; padding:3px; width:fit-content; border-radius:8px}
+  button {cursor:pointer; font-weight:600; padding:4px 13px; border-radius:6px; font-size:12px}
+  button[aria-pressed=true] {background:#fff; color:var(--color-brand-700); box-shadow:0 1px 4px #152d4920}
+  .cov-demo table {display:table; border-collapse:collapse; margin:0; width:100%; font-size:inherit; border:0}
+  .cov-demo :is(td,th) {padding:8px 3px; text-align:center; border:0; background:transparent; white-space:nowrap; border-bottom:1px solid #e8edf3}
+  thead {background:#f8fafc; color:#475569}
+  .cov-demo tbody tr {background:white}
+  .cov-demo tbody tr.selected {background:#eff6ff; color:#1d4ed8; font-weight:600}
+  .scale {display:inline-block; width:clamp(60px,19cqi,160px); height:14px; margin-right:10px; vertical-align:middle; position:relative; background:linear-gradient(to right,transparent 49.5%,#94a3b8 49.5% 50.5%,transparent 50.5%)}
+  .scale i {position:absolute; top:3px; height:8px; border-radius:3px; background:#93a4b9}
+  .selected i {background:#3b82f6}
+  .explain {margin:12px 0 6px; justify-content:space-between}
+  .explain button {color:#1d4ed8; border:1px solid #bfdbfe; background:#f8fbff}
+  @container (max-width: 410px) {.scale{display:none}.cov-demo table{font-size:11px}.cov-demo :is(td,th){padding:7px 1px}}
+  @media(max-width:480px){.cov-demo{padding:10px}}
+</style>

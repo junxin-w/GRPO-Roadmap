@@ -1,0 +1,70 @@
+import MethodFigure from '../../components/MethodFigure.astro';
+import Section from '../../components/Section.astro';
+import UpdateStages from '../../components/UpdateStages.astro';
+
+<Section id="problem" kind="study">
+模型在推理中写出“等等，重新检查一下”，随后纠正了一个错误。基础模型平时很少走这条分支，其中一个 token 的概率从 0.02 升到 0.03，只增加了 0.01，概率比却达到 1.5。
+
+假设回答的优势为正，上界为 1.2。模型还有机会从这条正确回答中学习，但触发反思的这个位置已经先失去了裁剪项的梯度。
+</Section>
+
+<Section id="methodology" kind="study">
+<UpdateStages slug="cispo" />
+
+### 关键区别：裁剪权重，不切断 log-prob 的梯度
+
+先看 GRPO 的一个正优势 token。它的概率比 $r=\pi_\theta/\pi_{\mathrm{old}}$ 越过上裁剪线后，$\min(rA,\operatorname{clip}(r)A)$ 变成常数，这个 token 的裁剪收益不再提供梯度。CISPO 保留裁剪，但把它用来计算一个**固定的更新系数**，再让梯度通过当前策略的 log-prob 传播。
+
+<MethodFigure kind="cispo" />
+
+图中纵轴表示乘在 $A\nabla\log\pi_\theta$ 前面的系数。正优势下，橙线在越过 1.2 后归零；蓝线只停止增大，不会突然变成零。所以同一个 token 即使概率比已越界，仍能参与后续更新。
+
+### 这个系数是怎样放进目标函数的？
+
+第 $i$ 条回答的优势 $A_i$ 仍用 GRPO 的组内归一化计算。对每个 token 先求概率比，再裁剪：
+
+$$
+\bar r_{i,t}=\operatorname{clip}(r_{i,t},1-\epsilon_{\mathrm{low}}^{\mathrm{IS}},1+\epsilon_{\mathrm{high}}^{\mathrm{IS}}).
+$$
+
+随后把它放在 log-prob 前面：
+
+$$
+J_{\mathrm{CISPO}}=\frac1{\sum_i T_i}\sum_i\sum_t
+\operatorname{sg}(\bar r_{i,t})A_i\log\pi_\theta(y_{i,t}\mid q,y_{i,<t}).
+$$
+
+$\operatorname{sg}$ 是 stop-gradient：本次反向传播把 $\bar r$ 当常数，但下一次前向计算仍会重新计算它。它不是冻结模型，也不是一直沿用第一次更新的权重。优势和采样策略的概率同样不参与反向传播。
+
+### 跟着一个 token 算一次
+
+假设旧概率为 0.02，当前概率为 0.03，则 $r=1.5$；优势 $A=1$，示意上限为 1.2。
+
+| 做法 | 本次反向传播发生什么 |
+|---|---|
+| GRPO | 裁剪收益为常数 $1.2A$，对这个 token 的该项梯度为零 |
+| CISPO | 使用 $\operatorname{sg}(1.2)A\log\pi_\theta$，梯度为 $1.2A\nabla\log\pi_\theta$ |
+
+同样写着 `clip`，梯度路径却不同。如果把整个乘积或 log-prob 一起 detach，仍然学不到；如果不 detach 权重，则会多出对权重求导的项，也不是 CISPO 的目标。
+
+```python
+ratio = exp(logp_current - logp_old)
+weight = clip(ratio, lower, upper).detach()
+token_loss = -weight * advantage.detach() * logp_current
+loss = sum(token_loss * response_mask) / sum(response_mask)
+```
+
+这段只表达损失的计算关系，`response_mask` 排除 padding 等非回答位置。实验只调上界，下界设得足够低，对正的概率比不起作用。
+</Section>
+
+<Section id="analysis" kind="study">
+### 放宽上界和保留越界位置的梯度，结果不同
+
+沿用前面的例子，若只把上界从 1.2 调到 1.3，比率 1.5 仍然越界，这个位置的梯度仍是零。CISPO 设同样的上界，梯度系数就从 1.2 提到 1.3。要判断低概率分支有没有继续学习，可以单独统计正优势回答里低概率位置的非零梯度比例。
+
+### 达到相近表现用了约一半更新步数
+
+Qwen2.5-32B-Base 直接在数学数据上做强化学习。在 AIME 2024 上，相同步数时 CISPO 的表现高于 GRPO 和 DAPO，用约一半的训练步数就达到 DAPO 的表现。
+
+这组 CISPO 训练还用了动态采样和长度惩罚，去掉了 KL 惩罚。动态采样每步要生成的回答数量会变，所以要判断实际节省了多少时间，还需要对齐生成量和单步耗时。
+</Section>

@@ -1,0 +1,33 @@
+{
+  "name": "grpo-roadmap",
+  "type": "module",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "prebuild": "node scripts/check-content.mjs",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "guard": "node scripts/check-content.mjs",
+    "postbuild": "node scripts/check-pages.mjs"
+  },
+  "dependencies": {
+    "astro": "^7.4.5",
+    "katex": "^0.16.47"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/markdown-remark": "^7.3.5",
+    "@astrojs/mdx": "^8.1.2",
+    "@tailwindcss/vite": "^4.3.4",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
+    "tailwindcss": "^4.3.4",
+    "typescript": "^6.0.3",
+    "parse5": "^7.3.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

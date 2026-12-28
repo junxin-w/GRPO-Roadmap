@@ -1,0 +1,78 @@
+---
+/**
+ * 章节容器。
+ *
+ * 章节的编号 / 标题 / 提示语全部来自 src/data/research.ts，
+ * MDX 里只需写 <Section id="motivation">内容</Section>，
+ * 因此页面结构与数据层不会出现两套定义、也就不会漂移。
+ *
+ * kind 决定从哪个章节表里查：
+ *   method  → METHOD_SECTIONS
+ *   core    → CORE_SECTIONS（GRPO）
+ */
+import {
+  BACKGROUND_SECTIONS,
+  CORE_SECTIONS,
+  METHOD_SECTIONS,
+  STUDY_SECTIONS,
+} from '../data/research';
+
+interface Props {
+  id: string;
+  kind?: 'study' | 'method' | 'core' | 'background';
+  /** 该节暂无内容时由页面渲染为占位，MDX 中不需要写空 Section */
+  placeholder?: boolean;
+}
+
+const { id, kind = 'method', placeholder = false } = Astro.props;
+
+const TABLE = {
+  core: CORE_SECTIONS,
+  method: METHOD_SECTIONS,
+  study: STUDY_SECTIONS,
+  background: BACKGROUND_SECTIONS,
+} as const;
+
+const table =
+  TABLE[kind as keyof typeof TABLE];
+
+const meta = (table as readonly { id: string; num: string; title: string; titleZh: string; hint: string }[]).find(
+  (s) => s.id === id,
+);
+
+if (!meta) {
+  throw new Error(`[Section] 未知的章节 id "${id}"（kind=${kind}）`);
+}
+---
+
+<section
+  id={id}
+  class="scroll-mt-24 rounded-lg border border-slate-200 bg-white p-5 sm:p-6"
+  aria-labelledby={`h-${id}`}
+>
+  <header class="mb-4">
+    <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+      <span class="font-mono text-xs tabular-nums text-slate-300">{meta.num}</span>
+      <h2
+        id={`h-${id}`}
+        class="text-base font-semibold tracking-tight text-slate-900 sm:text-[17px]"
+      >
+        {meta.title}
+      </h2>
+      <span class="text-xs text-slate-400">{meta.titleZh}</span>
+    </div>
+  </header>
+
+  {
+    placeholder ? (
+      <div class="rounded-md border border-dashed border-slate-300 bg-slate-50/60 px-4 py-7 text-center">
+        <p class="text-xs font-medium text-slate-500">待填写</p>
+        <p class="mx-auto mt-1 max-w-md text-[11px] leading-relaxed text-slate-400">{meta.hint}</p>
+      </div>
+    ) : (
+      <div class="prose-research">
+        <slot />
+      </div>
+    )
+  }
+</section>

@@ -1,0 +1,58 @@
+---
+const questions = [0.1,0.5,0.9].map((p,i)=>({
+  name:['甲','乙','丙'][i], p, sd:Math.sqrt(p*(1-p))
+}));
+const total=questions.reduce((s,q)=>s+q.sd,0);
+const modes=['均匀抽题','按标准差抽题'];
+---
+<figure data-is-example>
+  <div class="head">
+    <figcaption>只改变抽题概率，比较各题的平均权重</figcaption>
+    <div role="group" aria-label="抽题方式">
+      {modes.map((name,i)=><button type="button" aria-pressed={i===1} data-mode={i}>{name}</button>)}
+    </div>
+  </div>
+  <div aria-live="polite">
+    {modes.map((mode,i)=><div data-panel={i} hidden={i!==1}>
+      <table aria-label={mode}>
+        <thead><tr><th>题目</th><th>答对概率</th><th>标准差 σ</th><th>抽题概率 P</th><th>缩放 1/σ</th><th>平均权重 P/σ</th></tr></thead>
+        <tbody>{questions.map(q=>{
+          const prob=i?q.sd/total:1/3;
+          const weight=prob/q.sd;
+          return <tr>
+            <th scope="row">{q.name}</th><td>{q.p*100}%</td><td>{q.sd.toFixed(1)}</td>
+            <td>{(prob*100).toFixed(1)}%</td><td>{(1/q.sd).toFixed(3)}</td>
+            <td><div class="meter"><span aria-hidden="true" style={{width:weight*85+'%'}}/><b>{weight.toFixed(3)}</b></div></td>
+          </tr>;
+        })}</tbody>
+      </table>
+      <div class="note">{i?'乙题抽中的机会升到 45.5%，抵消了它较小的缩放倍数。三道题的平均权重相同。':'三题抽中的机会相同。甲、丙每次被抽中时放大得更多，平均权重约为乙的 1.67 倍。'}</div>
+    </div>)}
+  </div>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-is-example]').forEach(root=>{
+    const buttons=root.querySelectorAll<HTMLButtonElement>('[data-mode]');
+    const panels=root.querySelectorAll<HTMLElement>('[data-panel]');
+    buttons.forEach(button=>button.addEventListener('click',()=>{
+      buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      panels.forEach(panel=>panel.hidden=panel.dataset.panel!==button.dataset.mode);
+    }));
+  });
+</script>
+<style>
+  figure{margin:1rem 0;padding:16px;border:1px solid #dbe4ee;border-radius:12px;color:#334155;font-size:13px;font-variant-numeric:tabular-nums}
+  figure [hidden]{display:none}
+  .head,[role=group]{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between}
+  figcaption{color:#0f172a;font-weight:650}
+  [role=group]{background:#f1f5f9;border-radius:8px;padding:3px;gap:2px;font-size:12px}
+  button{cursor:pointer;padding:4px 8px;border-radius:6px;font-weight:600}
+  button[aria-pressed=true]{background:white;color:#1d4ed8;box-shadow:0 1px 4px #152d4920}
+  figure table{display:table;width:100%;border-collapse:collapse;margin:12px 0;font-size:12.5px}
+  figure tr>*{padding:7px 4px;text-align:center;border:0;border-bottom:1px solid #e2e8f0}
+  figure th{font-weight:600}
+  figure thead th{color:#475569;background:#f8fafc}
+  .meter{position:relative;min-width:65px;color:#1e40af;isolation:isolate}
+  .meter span{position:absolute;inset:0 auto 0 0;z-index:-1;background:#dbeafe;border-radius:4px}
+  .note{color:#1e40af}
+</style>

@@ -1,0 +1,81 @@
+import Section from '../../components/Section.astro';
+import UpdateStages from '../../components/UpdateStages.astro';
+import overview from '../../assets/methods/miner-overview.svg?url';
+
+<Section id="problem" kind="study">
+同一道题采样四次，全部答对。其中三条推导模型写得很确定，第四条却在关键位置反复犹豫。只看结果奖励，四条都是 1，减去组内均值后全部没了优势。
+
+全对组里仍可能有值得多练的解法。若直接把每条回答都奖励一次，已经很熟练的重复步骤也会一起被强化。
+</Section>
+
+<Section id="methodology" kind="study">
+<UpdateStages slug="miner" />
+
+<figure class="not-prose my-5 rounded-lg border border-slate-200 bg-white p-4">
+  <a href={overview} target="_blank" rel="noopener noreferrer" aria-label="打开 MINER 方法示意图 大图">
+    <img src={overview} alt="MINER 方法示意图：全对组通过序列不确定性得到内在优势，经 token 焦点加权后，参照混合组的奖励优势进行校准。" loading="lazy" class="h-auto w-full" />
+  </a>
+  <figcaption class="mt-3 text-[11px] leading-relaxed text-slate-500">Jiang 等，方法示意图，原图未改动。<a href="https://arxiv.org/html/2601.04731v2#S2.F2" target="_blank" rel="noopener noreferrer">论文出处 ↗</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a></figcaption>
+</figure>
+
+图中的两条支路先按结果奖励分开：<strong>全对组</strong>进入内在奖励支路；<strong>有对有错的混合组（HE）</strong>继续提供普通 GRPO 信号，并为新增信号确定尺度。全错组没有可供强化的正确回答，沿用原有的组内优势。
+
+### 第一步：在全对组里，找出正确但不够熟练的回答
+
+对一条长为 $T_i$ 的正确回答，用旧策略给生成 token 的概率计算平均负对数概率（NLL）：
+
+$$
+u_i=-\frac{1}{T_i}\sum_{t=1}^{T_i}\log\pi_{\mathrm{old}}(o_{i,t}\mid q,o_{i,<t}),\qquad
+b_i=\max\!\left(0,u_i-\frac1G\sum_{k=1}^{G}u_k\right).
+$$
+
+$u_i$ 越大，表示旧策略对这条已验证正确的回答越不确定。减去组内均值后，只保留正的部分：强化相对不熟练的正确回答，已经很熟练的正确回答在这条分支上得到 0，不会因为更熟练而被惩罚。这里不除以组内标准差，以保留不确定性差距本身的大小。
+
+例如，同一个全对组的 NLL 为 $[0.2,0.4,0.6,0.8]$，均值为 $0.5$，得到 $b=[0,0,0.1,0.3]$。原本结果奖励无法区分的四条回答，现在后两条可以继续获得强化。这是手算示例，不是实验结果。
+
+### 第二步：把信号更多分给不够确定的 token
+
+一条回答有正的内在优势后，也不必同等强化其中每个 token。令 $p_{i,t}$ 为旧策略对该 token 的概率，MINER 使用焦点权重：
+
+$$
+w_{i,t}=(1-p_{i,t})^{\gamma},\qquad
+\widetilde A_{i,t}=w_{i,t}\,b_i.
+$$
+
+$\gamma$ 控制加权强度。取 $\gamma=2$、$b_i=0.3$ 举例：若一个 token 的概率为 $0.9$，加权后为 $0.003$；另一个概率为 $0.2$，加权后为 $0.192$。这样，已经很确定的 token 信号较弱，不够确定的 token 信号较强。这些权重由旧策略计算，训练时保持固定。
+
+### 第三步：用当前 batch 的正确性信号校准强度
+
+全对组的内在优势和混合组的结果奖励优势尺度不同。MINER 在**整个 batch** 中分别累加两条支路有效 token 的优势绝对值：混合组得到 $S_{\mathrm{ver}}$，全对组的新增信号得到 $S_{\mathrm{int}}$。随后统一缩放全对组：
+
+$$
+c=\min\!\left(1,\frac{\lambda_{\max}S_{\mathrm{ver}}}{S_{\mathrm{int}}}\right),\qquad
+A^{\mathrm{final}}_{i,t}=c\,\widetilde A_{i,t}.
+$$
+
+当新增信号超过 $\lambda_{\max}S_{\mathrm{ver}}$ 时，同一 batch 中所有全对组的内在优势一起缩小；没有超过时保持原值。最后把这些 token 优势用于原有的裁剪策略目标，其他组沿用 GRPO 优势。校准控制的是优势绝对值总量。
+
+沿用上一节得到 0.192 的位置。假设混合组的优势绝对值总和为 100，取 $\lambda_{\max}=0.1$，那么全对组最多分到 10。若所有全对组加起来有 20，就一起乘 $10/20=0.5$，这个位置最终得到 0.096。
+
+如果整批没有混合组，参照总量就是 0。哪怕全对组里仍有不熟练的解法，按这个上限缩放后，新增信号也会归零。若全对组本来就没有新增信号，则无需再计算缩放比。
+</Section>
+
+<Section id="analysis" kind="study">
+### 给所有全对回答固定加分，训练反而更不稳定
+
+在 Qwen3-4B 的对照中，逐个去掉三个环节，出现的问题各不相同。
+
+| 改动 | 观察到的变化 |
+| --- | --- |
+| 每条全对组回答都给 0.05 的固定优势 | 训练稳定性变差 |
+| 保留回答间的差别，内部每个 token 权重都设成 1 | 多次尝试找到正确解法的能力减弱 |
+| 保留两层权重，去掉批次校准 | 训练中途失败 |
+
+如果新增优势越来越大，先对比全对组和混合组各自的优势绝对值总量。若训练稳定但反复采样仍只能解出原来那批题，再检查关键位置有没有被大量容易预测的 token 淹没。
+
+### 平均命中率提高，个别任务的覆盖率仍会下降
+
+以 Qwen3-4B-Base 为起点，六项数学评测的平均 Pass@1 从 GRPO 的 40.97% 提高到 45.55%，平均 Pass@K 从 70.69% 提高到 74.92%。AIME 两年、AMC 2023 和 HMMT 2025 每题采样 128 次，MATH-500 和 OlympiadBench 每题采样 16 次。
+
+单看 AIME 2025，Pass@1 从 20.34% 升到 22.97%，但 128 次里至少命中一次的比例从 63.33% 降到 60.00%。模型把部分题答得更稳，和能解出的题目范围扩大，是两件需要分开测的事。
+</Section>

@@ -1,0 +1,87 @@
+---
+const groups = [
+  {label:'第一组', scores:[0,0,1,1]},
+  {label:'第二组', scores:[3,3,4,4]},
+  {label:'都满足 1 项', scores:[1,1,1,1]},
+  {label:'都满足 2 项', scores:[2,2,2,2]},
+  {label:'全部满足', scores:[4,4,4,4]},
+];
+const weights = [0.1,0.2,0.4];
+const signed = (v:number) => (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(3);
+const shape = (v:number) => (v<0?2:1.25)*Math.tanh(0.8*v);
+function calculate(scores:number[], alpha:number) {
+  const rewards=scores.map(n=>n/4);
+  const mean=rewards.reduce((s,r)=>s+r,0)/scores.length;
+  const sd=Math.sqrt(rewards.reduce((s,r)=>s+(r-mean)**2,0)/scores.length);
+  return [...new Set(rewards)].map(r=>{
+    const z=sd?(r-mean)/sd:0;
+    const delta=4*(r-0.5);
+    const relative=(1-alpha)*shape(z);
+    const absolute=alpha*shape(delta);
+    const count=rewards.filter(reward=>reward===r).length;
+    return {r,count,z,delta,relative,absolute,adv:relative+absolute};
+  });
+}
+---
+<figure data-mdp>
+  <figcaption>同样是组内最高分，最后能拿到多少优势？</figcaption>
+  <div class="controls">
+    <div role="group" aria-label="采样结果">
+      {groups.map(({label},i)=><button type="button" data-group={i} aria-pressed={i===0}>{label}</button>)}
+    </div>
+    <div role="group" aria-label="绝对优势权重">
+      <span>绝对权重 α</span>
+      {weights.map(a=><button type="button" data-weight={a} aria-pressed={a===0.2}>{a*100}%</button>)}
+    </div>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    {groups.map(({scores},i)=>weights.map(a=>{
+      const rows=calculate(scores,a);
+      const best=rows[rows.length-1];
+      return <div data-case={i+'-'+a} hidden={i!==0||a!==0.2}>
+        <table>
+          <thead><tr><th>满足项数</th><th>回答数</th><th>相对 z</th><th>绝对 δ</th><th>相对项 × {100-a*100}%</th><th>绝对项 × {a*100}%</th><th>最终优势 A</th></tr></thead>
+          <tbody>{rows.map(row=><tr>
+            <th scope="row">{row.r*4} / 4</th><td>{row.count}</td><td>{row.z}</td><td>{row.delta}</td>
+            <td>{signed(row.relative)}</td><td>{signed(row.absolute)}</td><td>{signed(row.adv)}</td>
+          </tr>)}</tbody>
+        </table>
+        <div class="calc">
+          <strong>{rows.length===1?'每条回答':'最高分回答'}</strong>
+          <span>{(1-a).toFixed(1)} × ({signed(shape(best.z))}) + {a} × ({signed(shape(best.delta))}) ≈ <b>{signed(best.adv)}</b></span>
+        </div>
+      </div>;
+    }))}
+  </div>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-mdp]').forEach(root=>{
+    const controls=root.querySelectorAll<HTMLButtonElement>('button');
+    const panels=root.querySelectorAll<HTMLElement>('[data-case]');
+    let group='0',weight='0.2';
+    controls.forEach(button=>button.addEventListener('click',()=>{
+      group=button.dataset.group??group;
+      weight=button.dataset.weight??weight;
+      controls.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===group||b.dataset.weight===weight)));
+      panels.forEach(panel=>panel.hidden=panel.dataset.case!==group+'-'+weight);
+    }));
+  });
+</script>
+<style>
+  figure{margin:1.2rem 0;padding:16px;border:1px solid #dbe4ee;border-radius:12px;color:#334155;font-size:13px;font-variant-numeric:tabular-nums}
+  figure [hidden]{display:none}
+  figcaption{color:#0f172a;font-weight:650}
+  .controls,[role=group],.calc{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .controls{margin:12px 0;justify-content:space-between}
+  [role=group]{background:#f1f5f9;border-radius:8px;padding:3px;gap:2px;font-size:12px}
+  [role=group] span{color:#475569;padding:0 6px}
+  button{cursor:pointer;padding:4px 8px;border-radius:6px;font-weight:600}
+  button[aria-pressed=true]{background:white;color:#1d4ed8;box-shadow:0 1px 4px #152d4920}
+  figure table{display:table;width:100%;border-collapse:collapse;margin:10px 0;font-size:12.5px}
+  figure tr>*{padding:7px 4px;text-align:center;border:0;border-bottom:1px solid #e2e8f0}
+  figure th{font-weight:600}
+  figure thead th{color:#475569;background:#f8fafc}
+  figure tbody tr:last-child>*{background:#eff6ff;color:#1e40af;font-weight:600}
+  .calc{color:#1e40af;gap:14px}
+  .calc span{font-family:ui-monospace,monospace}
+</style>

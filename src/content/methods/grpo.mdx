@@ -1,0 +1,56 @@
+import Section from '../../components/Section.astro';
+import GrpoIssueExplorer from '../../components/GrpoIssueExplorer.astro';
+import MethodFigure from '../../components/MethodFigure.astro';
+
+<Section id="mechanism" kind="core">
+  <MethodFigure kind="grpo" />
+
+  ### 优势估计
+
+  GRPO（Group Relative Policy Optimization，组相对策略优化）由 [DeepSeekMath（2024），§4.1](https://arxiv.org/html/2402.03300v3#S4.SS1) 提出。它让模型对同一道题生成一组回答，再比较这些回答的奖励：**高于组内平均水平的回答获得正优势，低于平均水平的回答获得负优势。** 这种组内比较省去了单独训练的价值模型（critic）。
+
+  以下以**每条完整回答获得一个奖励**的结果监督为例，同一回答的有效 token 共用一个优势：
+
+  $$
+  \hat A_i = \frac{R_i-\bar R}{\sigma_R+\delta}.
+  $$
+
+  这里 $R_i$ 是这条回答的奖励，$\bar R$ 和 $\sigma_R$ 是组内奖励的均值与标准差，$\delta$ 是防止除零的小数。
+  策略、优势、概率比与 KL 等术语见 [基础概念](../../foundations/)。
+
+  <h3 id="3-损失函数裁剪收益--kl-约束">损失函数：裁剪收益 + KL 约束</h3>
+
+  对一道题 $q$ 采样得到 $G$ 条回答，第 $i$ 条长 $T_i$。记 $h_{i,t}=(q,o_{i,<t})$ 为问题与已生成的前缀：
+
+  $$
+  \mathcal L_{\mathrm{GRPO}}(\theta)=-\frac1G\sum_{i=1}^{G}\frac1{T_i}\sum_{t=1}^{T_i}\min\!\left(r_{i,t}\hat A_i,\operatorname{clip}(r_{i,t},1-\epsilon,1+\epsilon)\hat A_i\right)+\beta\mathcal L_{\mathrm{KL}}(\theta),\qquad r_{i,t}=\frac{\pi_\theta(o_{i,t}\mid h_{i,t})}{\pi_{\mathrm{old}}(o_{i,t}\mid h_{i,t})}.
+  $$
+
+  **损失 = 负的裁剪收益 + KL 约束。** 收益先在每条回答内按 token 平均，再对回答平均；训练时再对题目组平均。$\mathcal L_{\mathrm{KL}}$ 表示按相同方式聚合的 KL 正则项，用来约束当前策略偏离冻结的参考策略。
+
+  当正优势的概率比超过上界 $1+\epsilon$，或负优势的概率比低于下界 $1-\epsilon$ 时，**该 token 的奖励损失仍有数值，但对模型参数的梯度为零，只计入 loss 数值，不再通过奖励项贡献参数更新。** KL 项仍可能贡献梯度。
+
+  <h3 id="4-梯度由哪些项决定">梯度由哪些项决定？</h3>
+
+  对已采样的回答，优势、旧模型和参考模型保持固定，梯度通过**当前模型的 token 概率**传播。记 $g_{i,t}=\nabla_\theta\log\pi_\theta(o_{i,t}\mid h_{i,t})$：
+
+  $$
+  \nabla_\theta\mathcal L_{\mathrm{GRPO}}=-\frac1G\sum_i\frac1{T_i}\sum_t m_{i,t}r_{i,t}\hat A_i\,g_{i,t}+\beta\nabla_\theta\mathcal L_{\mathrm{KL}}.
+  $$
+
+  $m_{i,t}$ 是裁剪开关：**正优势且 $r_{i,t}>1+\epsilon$，或负优势且 $r_{i,t}<1-\epsilon$ 时取 0，其余取 1**（忽略恰好处于边界的情况）。它决定该 token 的奖励梯度是否被截断。
+
+  | 梯度中的项 | 它改变什么？ |
+  |---|---|
+  | $\hat A_i$ | 决定奖励项的正负与尺度；同分组的优势为零，标准差归一化会改变题目之间的权重 |
+  | $r_{i,t}$ | 按当前策略相对采样策略的变化，缩放这个 token 的奖励梯度 |
+  | $m_{i,t}$ | 由优势正负、概率比与裁剪阈值共同决定，控制奖励梯度是否归零 |
+  | $1/(G T_i)$ | 聚合权重。原始形式中，长回答里的单个 token 权重较小 |
+  | $g_{i,t}$ | 当前模型对该 token 的 log-prob 梯度；同一回答共用优势，各 token 的梯度仍可不同 |
+
+  KL 项独立贡献梯度，因此奖励梯度为零时，模型仍可能被 KL 约束更新。
+</Section>
+
+<Section id="issues" kind="core">
+  <GrpoIssueExplorer />
+</Section>

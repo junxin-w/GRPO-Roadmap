@@ -1,0 +1,405 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------ *
+ * 设计令牌
+ *
+ * 全站只用一套色相：冷调靛蓝（hue ≈ 232）作为品牌色，
+ * 灰阶统一用 slate，语义色只保留三种 ——
+ *   research（靛蓝）= 主干与研究对象
+ *   solution（青绿）= 解决方案 / 已验证
+ *   warning（琥珀）= 待验证 / 注意
+ * 之前 blue/emerald/rose/violet/teal 混用导致画面发花，这里收敛掉。
+ * ------------------------------------------------------------------ */
+
+@theme {
+  /* 品牌靛蓝 —— 替代原先散落的 #0f3d6e */
+  --color-brand-50: #eef2fb;
+  --color-brand-100: #dae2f7;
+  --color-brand-200: #b9c9ef;
+  --color-brand-300: #8ea7e3;
+  --color-brand-400: #6180d4;
+  --color-brand-500: #3f5fc4;
+  --color-brand-600: #2f47a8;
+  --color-brand-700: #283a8a;
+  --color-brand-800: #24326f;
+  --color-brand-900: #1e2958;
+  --color-brand-950: #141b3b;
+
+  /* 解法青绿 —— 用于「改进方法」这条语义 */
+  --color-solution-50: #ecfdf7;
+  --color-solution-100: #d1fae8;
+  --color-solution-200: #a7f3d5;
+  --color-solution-300: #6ee7bf;
+  --color-solution-400: #34d3a4;
+  --color-solution-500: #10b98b;
+  --color-solution-600: #059672;
+  --color-solution-700: #04785e;
+  --color-solution-800: #065f4c;
+  --color-solution-900: #064e3f;
+
+  /* 问题标记 —— 暖珊瑚，仅用于「问题」这一层，用量极少 */
+  --color-issue-50: #fff5f3;
+  --color-issue-100: #ffe6e1;
+  --color-issue-200: #ffcfc6;
+  --color-issue-300: #ffab9c;
+  --color-issue-400: #fb7f68;
+  --color-issue-500: #ef5b3f;
+  --color-issue-600: #d94124;
+  --color-issue-700: #b5331b;
+
+  /* 圆角与阴影统一 */
+  --radius-card: 0.75rem;
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
+  --shadow-lift: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 6px -2px rgb(15 23 42 / 0.05);
+}
+
+/* ------------------------------------------------------------------ *
+ * 全局基础
+ * ------------------------------------------------------------------ */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-feature-settings: 'kern' 1, 'liga' 1;
+  color: #1e293b;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: var(--color-brand-100);
+  color: var(--color-brand-900);
+}
+
+/* 键盘可访问性：统一焦点环 */
+:where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* 滚动条（桌面端） */
+@media (min-width: 1024px) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 4px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * MDX 研究内容排版
+ *
+ * 只作用于 <Section> 内的 .prose-research，
+ * 不影响页面自身的布局与组件样式。
+ * ------------------------------------------------------------------ */
+
+.prose-research {
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: #334155;
+}
+
+.prose-research > :first-child {
+  margin-top: 0;
+}
+
+.prose-research > :last-child {
+  margin-bottom: 0;
+}
+
+/* 标题 */
+.prose-research h3 {
+  margin-top: 1.6em;
+  margin-bottom: 0.6em;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #0f172a;
+}
+
+.prose-research h4 {
+  margin-top: 1.3em;
+  margin-bottom: 0.5em;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.prose-research h3:first-child,
+.prose-research h4:first-child {
+  margin-top: 0;
+}
+
+/* 段落与列表 */
+.prose-research p {
+  margin-bottom: 0.85em;
+}
+
+.prose-research ul,
+.prose-research ol {
+  margin-bottom: 0.9em;
+  padding-left: 1.35em;
+}
+
+.prose-research ul {
+  list-style: disc;
+}
+
+.prose-research ol {
+  list-style: decimal;
+}
+
+.prose-research li {
+  margin-bottom: 0.3em;
+  padding-left: 0.15em;
+}
+
+.prose-research li::marker {
+  color: #94a3b8;
+}
+
+.prose-research li > ul,
+.prose-research li > ol {
+  margin-top: 0.3em;
+  margin-bottom: 0.3em;
+}
+
+/* 强调 */
+.prose-research strong {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.prose-research em {
+  font-style: italic;
+}
+
+/* 链接 */
+.prose-research a {
+  color: var(--color-brand-700);
+  text-decoration: underline;
+  text-decoration-color: var(--color-brand-200);
+  text-underline-offset: 2px;
+  transition: text-decoration-color 0.15s;
+}
+
+.prose-research a:hover {
+  text-decoration-color: var(--color-brand-600);
+}
+
+/* 行内代码 */
+.prose-research :not(pre) > code {
+  padding: 0.12em 0.36em;
+  border-radius: 4px;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.87em;
+  color: var(--color-brand-700);
+  white-space: nowrap;
+}
+
+/* 代码块 —— shiki 双主题：span 自带内联色，这里只管容器 */
+.prose-research pre {
+  margin: 1em 0;
+  padding: 0;
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid #1e293b;
+  background-color: #0f172a;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.prose-research pre > code {
+  display: block;
+  padding: 0.9rem 1rem;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: inherit;
+  white-space: pre;
+}
+
+/* 代码块标题（MDX 里可用 <Code title="...">） */
+.prose-research .code-title {
+  margin: 1em 0 -1px;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid #1e293b;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background-color: #1e293b;
+  color: #cbd5e1;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+}
+
+.prose-research .code-title + pre {
+  margin-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* 引用块 */
+.prose-research blockquote {
+  margin: 1em 0;
+  padding: 0.6em 0 0.6em 0.9em;
+  border-left: 3px solid #cbd5e1;
+  color: #475569;
+}
+
+.prose-research blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+/* 表格 */
+.prose-research table {
+  display: block;
+  width: 100%;
+  margin: 1em 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.prose-research thead {
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.prose-research th {
+  padding: 0.45em 0.7em;
+  text-align: left;
+  font-weight: 600;
+  color: #334155;
+  white-space: nowrap;
+  background-color: #f8fafc;
+}
+
+.prose-research td {
+  padding: 0.45em 0.7em;
+  border-top: 1px solid #f1f5f9;
+  vertical-align: top;
+}
+
+.prose-research tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+/* 分隔线 */
+.prose-research hr {
+  margin: 1.6em 0;
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* 图片 */
+.prose-research img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1em auto;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+}
+
+.prose-research figure {
+  margin: 1.1em 0;
+}
+
+.prose-research figcaption {
+  margin-top: 0.5em;
+  text-align: center;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+/* MDX 里的居中容器 */
+.prose-research div[align='center'] {
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ *
+ * KaTeX
+ * ------------------------------------------------------------------ */
+
+.prose-research .katex {
+  font-size: 1.02em;
+}
+
+.prose-research .katex-display {
+  margin: 1em 0;
+  padding: 0.15em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.prose-research .katex-display > .katex {
+  font-size: 1.06em;
+}
+
+/* 公式过宽时允许横向滚动，不撑破卡片 */
+.prose-research .katex-display::-webkit-scrollbar {
+  height: 6px;
+}
+
+/* 移动端整体缩小 */
+@media (max-width: 640px) {
+  .prose-research {
+    font-size: 13px;
+  }
+  .prose-research .katex {
+    font-size: 0.96em;
+  }
+  .prose-research .katex-display > .katex {
+    font-size: 0.98em;
+  }
+  .prose-research pre {
+    font-size: 11.5px;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 动效
+ * ------------------------------------------------------------------ */
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-in {
+  animation: fade-in-up 0.28s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in {
+    animation: none;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}

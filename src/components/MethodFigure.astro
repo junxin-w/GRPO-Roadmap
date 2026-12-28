@@ -1,0 +1,36 @@
+---
+import { Image } from 'astro:assets';
+import dr from '../assets/methods/dr-grpo-bias.svg?url';
+import av from '../assets/methods/avspo-overview.png';
+import gd from '../assets/methods/gdpo-overview.png';
+import ci from '../assets/methods/cispo-weights.svg?url';
+import sa from '../assets/methods/sapo-weights.svg?url';
+import ve from '../assets/methods/vespo-weights.svg?url';
+import gr from '../assets/methods/grpo-visual.png?url';
+const figures = {
+  grpo: {src:gr, alt:'GRPO 示意图：每个问题生成多条回答，经奖励评分与组内归一化得到优势；当前策略与参考策略计算 KL，优势项与 KL 项共同构成优化目标。', credit:'来源：Hugging Face TRL 文档。图示突出组内优势与 KL 支路，概率比和裁剪见下文。', url:'https://huggingface.co/docs/trl/main/en/grpo_trainer#looking-deeper-into-the-grpo-method'},
+  'dr-grpo': {src:dr, alt:'蓝色圆表示各题的权重，橙色箭头表示不同长度回答中每个 token 的权重。', credit:'Liu 等（2025）原图，CC BY 4.0', url:'https://arxiv.org/html/2503.20783v2#S3.F4'},
+  avspo: {src:av, alt:'AVSPO 监测同分组比例，触发虚拟奖励注入，重新计算真实回答的优势。', credit:'He 等，CC BY 4.0，原图未改动。', url:'https://arxiv.org/html/2605.21125v2#S0.F2'},
+  gdpo: {src:gd, alt:'GDPO 对照先合并奖励再归一化与先逐奖励归一化再合并的两条路径。', credit:'Liu 等，CC BY 4.0，原文子图未改动。', url:'https://arxiv.org/html/2601.05242v1#S0.F1'},
+  cispo: {src:ci, alt:'正优势时的梯度系数：GRPO 越过上裁剪线后归零，CISPO 的系数保持在设定上限。', credit:'本站按公式绘制；正优势，上限取 1.2，仅用于说明机制。', url:'https://arxiv.org/html/2506.13585v1#S3.SS1'},
+  sapo: {src:sa, alt:'正优势时的梯度系数：SAPO 连续变化；较大的温度参数使远离 1 的更新衰减更快。', credit:'本站按公式绘制；正优势，τ 取 1、2，仅用于说明机制。', url:'https://arxiv.org/html/2511.20347v2#S3'},
+  vespo: {src:ve, alt:'VESPO 序列梯度权重：正负优势使用不同参数，W 等于 1 时权重为 1，极端比率受到抑制。', credit:'本站按正负优势各自的权重函数绘制。', url:'https://arxiv.org/html/2602.10693v3#S3'},
+};
+interface Props { kind: keyof typeof figures; }
+const {kind}=Astro.props;
+const figure=figures[kind];
+---
+<figure class="method-figure not-prose" data-method-figure={kind}>
+  <a href={typeof figure.src === "string" ? figure.src : figure.src.src} target="_blank" rel="noopener noreferrer" aria-label={`${figure.alt} 打开大图`}>
+    {typeof figure.src === "string"
+      ? <img src={figure.src} alt={figure.alt} loading="lazy" decoding="async" />
+      : <Image src={figure.src} width={1600} format="webp" quality={90} alt={figure.alt} loading="lazy" decoding="async" />}
+  </a>
+  <figcaption>{figure.credit} <a href={figure.url} target="_blank" rel="noopener noreferrer">{kind === 'grpo' ? '文档出处 ↗' : '论文出处 ↗'}</a>{['dr-grpo','avspo','gdpo'].includes(kind) && <> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">许可</a></>}</figcaption>
+</figure>
+<style>
+  .method-figure { margin: 1.3rem 0; padding: .85rem; border: 1px solid #e2e8f0; border-radius: 10px; background: white; }
+  .method-figure :global(img) { display: block; width: 100%; height: auto; background: white; }
+  .method-figure figcaption { margin-top: .7rem; color: #64748b; font-size: 11px; line-height: 1.7; }
+  .method-figure figcaption a { color: #283a8a; text-decoration: underline; text-underline-offset: 3px; }
+</style>

@@ -1,0 +1,61 @@
+---
+const entropies = [0.2, 1.6, 0.6, 0.1];
+const peak = Math.max(...entropies);
+const modes = [
+  {key:'wrong', label:'全错', weights:entropies.map(h => h - peak), note:'位置 2 的熵最高，优势为 0。位置 4 的熵最低，受到的惩罚最重。'},
+  {key:'right', label:'全对', weights:entropies, note:'位置 2 原本最难确定，这次选对了，得到的正优势最大。'},
+  {key:'symmetric', label:'对照 · 全错直接取负', weights:entropies.map(h => -h), note:'如果把全对时的优势直接取负，受到最重惩罚的就变成了位置 2。'}
+];
+const signed = (v:number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+---
+<figure class="zvp" data-zvp>
+  <figcaption>同一组熵值，换一种优势算法 <span>α = 0.1</span></figcaption>
+  <div class="options" role="group" aria-label="同分组的优势算法">
+    {modes.map((mode,i) => <button type="button" data-rule={mode.key} aria-pressed={i===0}>{mode.label}</button>)}
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    {modes.map((mode,i) => <div data-example={mode.key} hidden={i!==0}>
+      <table>
+        <thead><tr><th>生成位置</th>{entropies.map((_,j) => <th scope="col">{j+1}</th>)}</tr></thead>
+        <tbody>
+          <tr><th scope="row">熵</th>{entropies.map(h => <td>{h.toFixed(1)}</td>)}</tr>
+          <tr><th scope="row">优势</th>{mode.weights.map(w => <td class:list={{positive:w>0,negative:w<0}}>
+            <strong>{signed(w*0.1)}</strong>
+            <div class="axis" aria-hidden="true"><i style={{width: Math.abs(w)/peak*50+'%'}}></i></div>
+          </td>)}</tr>
+        </tbody>
+      </table>
+      <div class="note">{mode.note}</div>
+    </div>)}
+  </div>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-zvp]').forEach(root => {
+    const buttons = root.querySelectorAll<HTMLButtonElement>('[data-rule]');
+    const panels = root.querySelectorAll<HTMLElement>('[data-example]');
+    buttons.forEach(btn => btn.addEventListener('click', () => {
+      buttons.forEach(b => b.setAttribute('aria-pressed',String(b===btn)));
+      panels.forEach(p => p.hidden = p.dataset.example !== btn.dataset.rule);
+    }));
+  });
+</script>
+<style>
+  .zvp{margin:1.1rem 0;padding:16px;border:1px solid #dbe4ee;border-radius:12px;color:#334155;font-size:13px;font-variant-numeric:tabular-nums}
+  .zvp [hidden]{display:none}
+  figcaption{font-weight:650;color:#0f172a}
+  figcaption span{font-size:12px;color:#52657c;font-weight:400;margin-left:10px}
+  .options{display:flex;flex-wrap:wrap;gap:3px;width:fit-content;margin:10px 0;background:#f1f5f9;padding:3px;border-radius:8px}
+  button{cursor:pointer;padding:4px 12px;border-radius:6px;font-weight:600;font-size:12px}
+  button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #152d4920;color:#1d4ed8}
+  .zvp table{display:table;width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;margin:8px 0 10px}
+  .zvp tr>*{padding:7px 4px;text-align:center;border:0;border-bottom:1px solid #e2e8f0}
+  .zvp th{font-weight:600}
+  .zvp thead th{background:#f8fafc;color:#475569}
+  .zvp td.positive,.zvp td.positive strong{color:#047857}
+  .zvp td.negative,.zvp td.negative strong{color:#b45309}
+  .axis{position:relative;background:#eef2f6;height:5px;border-radius:4px;width:84%;margin:5px auto}
+  .axis::before{content:'';position:absolute;left:50%;top:-2px;height:9px;border-left:1px solid #94a3b8}
+  .axis i{position:absolute;background:currentColor;height:100%;left:50%;border-radius:3px}
+  .negative .axis i{right:50%;left:auto}
+  .note{color:#475569}
+</style>

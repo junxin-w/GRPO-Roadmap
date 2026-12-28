@@ -1,0 +1,180 @@
+---
+import catalog from '../data/grpo-issues.json';
+---
+
+<grpo-issue-explorer class="issue-explorer not-prose">
+  <div class="issue-intro">
+
+    <span>{catalog.issues.length} 个问题 · 文献核对于 {catalog.reviewedAt}</span>
+  </div>
+  <p class="issue-scope">基于结果监督的 GRPO，分析单轮 LLM 推理训练中的问题。</p>
+
+  <div class="issue-tabs" role="tablist" aria-label="选择要了解的 GRPO 问题" hidden>
+    {catalog.issues.map((issue, index) => (
+      <button
+        type="button"
+        role="tab"
+        id={`grpo-tab-${issue.id}`}
+        aria-controls={`grpo-issue-${issue.id}`}
+        aria-selected={index === 0}
+        tabindex={index === 0 ? 0 : -1}
+      >
+        <span class="issue-tab-number">{String(index + 1).padStart(2, '0')}</span>
+        <span>{issue.label}</span>
+      </button>
+    ))}
+  </div>
+
+  {catalog.issues.map((issue, index) => (
+    <section
+      id={`grpo-issue-${issue.id}`}
+      class="issue-panel"
+      data-issue-panel
+      aria-labelledby={`grpo-title-${issue.id}`}
+    >
+      <header class="issue-panel-header">
+        <div class="issue-meta">
+          <span class="issue-position">{String(index + 1).padStart(2, '0')} / {String(catalog.issues.length).padStart(2, '0')}</span>
+          <span>{issue.area}</span>
+          <span class="issue-evidence">{issue.evidence}</span>
+        </div>
+        <h3 id={`grpo-title-${issue.id}`}>{issue.question}</h3>
+        <p>{issue.symptom}</p>
+      </header>
+
+      <div class="issue-content">
+        <h4>为什么会出现？</h4>
+        <ol class="issue-causes">
+          {issue.steps.map((step) => <li>{step}</li>)}
+        </ol>
+        <div class="issue-example">
+          <p class="issue-example-label">机制推导 / 手算示例 · 非实验数据</p>
+          <code>{issue.formula}</code>
+          <p>{issue.example}</p>
+        </div>
+
+        {issue.boundary && <div class="issue-boundary">
+          <h4>结论的边界</h4>
+          <p>{issue.boundary}</p>
+        </div>}
+
+        {'note' in issue && issue.note && <div class="issue-note">
+          <h4>注意</h4>
+          <p>{issue.note}</p>
+        </div>}
+
+        {issue.metrics.length > 0 && <div class="issue-observe">
+          <h4>复现时看哪些信号？</h4>
+          <ul>{issue.metrics.map((metric) => <li>{metric}</li>)}</ul>
+        </div>}
+
+      </div>
+    </section>
+  ))}
+
+</grpo-issue-explorer>
+
+<script>
+  class GrpoIssueExplorer extends HTMLElement {
+    private hashListener?: () => void;
+
+    disconnectedCallback() {
+      if (this.hashListener) window.removeEventListener('hashchange', this.hashListener);
+    }
+
+    connectedCallback() {
+      if (this.dataset.ready) return;
+      const tabs = Array.from(this.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+      const panels = Array.from(this.querySelectorAll<HTMLElement>('[data-issue-panel]'));
+      const tablist = this.querySelector<HTMLElement>('[role="tablist"]');
+      if (!tablist || tabs.length === 0 || tabs.length !== panels.length) return;
+
+      // Until enhancement succeeds, every panel remains readable without JavaScript.
+      const select = (index: number, focus = false) => {
+        tabs.forEach((tab, position) => {
+          const selected = position === index;
+          tab.setAttribute('aria-selected', String(selected));
+          tab.tabIndex = selected ? 0 : -1;
+          panels[position].hidden = !selected;
+        });
+        if (focus) tabs[index].focus();
+      };
+
+      tabs.forEach((tab, index) => {
+        const panel = panels[index];
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', tab.id);
+        panel.tabIndex = 0;
+        tab.addEventListener('click', () => select(index));
+        tab.addEventListener('keydown', (event) => {
+          let next = index;
+          if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+          else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+          else if (event.key === 'Home') next = 0;
+          else if (event.key === 'End') next = tabs.length - 1;
+          else return;
+          event.preventDefault();
+          select(next, true);
+        });
+      });
+
+      select(0);
+      tablist.hidden = false;
+      this.dataset.ready = 'true';
+      this.hashListener = () => {
+        const index = panels.findIndex((panel) => `#${panel.id}` === window.location.hash);
+        if (index < 0) return;
+        select(index);
+        this.closest('#issues')?.scrollIntoView({ block: 'start' });
+      };
+      window.addEventListener('hashchange', this.hashListener);
+      this.hashListener();
+    }
+  }
+
+  if (!customElements.get('grpo-issue-explorer')) {
+    customElements.define('grpo-issue-explorer', GrpoIssueExplorer);
+  }
+</script>
+
+<style>
+  .issue-explorer { display: block; color: #334155; font-size: 13px; line-height: 1.8; }
+  .issue-explorer [hidden] { display: none !important; }
+  .issue-explorer .issue-intro { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; }
+  .issue-explorer .issue-intro p { margin: 0; font-weight: 500; color: #334155; }
+  .issue-explorer .issue-intro span { font-size: 10.5px; color: #64748b; }
+  .issue-explorer .issue-scope { margin: .45rem 0 1.1rem; font-size: 11.5px; line-height: 1.75; color: #64748b; }
+  .issue-explorer .issue-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-bottom: 1rem; }
+  .issue-explorer .issue-tabs button { display: flex; align-items: baseline; gap: .5rem; padding: .7rem .75rem; border: 1px solid #e2e8f0; border-radius: 7px; background: #fff; color: #475569; text-align: left; font: inherit; font-size: 12px; cursor: pointer; }
+  .issue-explorer .issue-tab-number { flex-shrink: 0; font-family: ui-monospace, monospace; font-size: 10px; opacity: .65; }
+  .issue-explorer .issue-tabs button:hover { border-color: var(--color-brand-300); background: var(--color-brand-50); }
+  .issue-explorer .issue-tabs button[aria-selected='true'] { border-color: var(--color-brand-700); background: var(--color-brand-700); color: #fff; }
+  .issue-explorer .issue-panel { margin: 0 0 1rem; border: 1px solid var(--color-brand-200); border-radius: 10px; overflow: hidden; }
+  .issue-explorer .issue-panel-header { padding: 1.1rem 1.2rem; border-bottom: 1px solid var(--color-brand-100); background: var(--color-brand-50); }
+  .issue-explorer .issue-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .65rem; font-size: 10.5px; color: var(--color-brand-700); }
+  .issue-explorer .issue-position { font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .issue-explorer .issue-evidence { padding: .1rem .5rem; border-radius: 4px; background: #fff; color: #475569; }
+  .issue-explorer .issue-panel h3 { margin: .6rem 0 .35rem !important; color: var(--color-brand-950); font-size: 16px !important; line-height: 1.65; }
+  .issue-explorer .issue-panel-header p { margin: 0; color: #475569; font-size: 12.5px; }
+  .issue-explorer .issue-content { padding: 1.15rem 1.2rem; }
+  .issue-explorer .issue-content h4 { margin: 0 0 .5rem; color: #0f172a; font-size: 12.5px; font-weight: 600; }
+  .issue-explorer .issue-causes { margin: 0; padding-left: 1.3rem; }
+  .issue-explorer .issue-causes li { margin: 0 0 .5rem; padding-left: .2rem; }
+  .issue-explorer .issue-causes li::marker { color: var(--color-brand-500); }
+  .issue-explorer .issue-example { margin-top: 1rem; padding: .85rem 1rem; background: #f8fafc; border-radius: 6px; }
+  .issue-explorer .issue-example-label { margin: 0 0 .4rem; font-size: 10px; color: #64748b; }
+  .issue-explorer .issue-example code { display: block; padding: 0; border: 0; background: transparent; color: var(--color-brand-900); font-size: 12px; line-height: 1.9; white-space: normal; overflow-wrap: anywhere; }
+  .issue-explorer .issue-example p:last-child { margin: .5rem 0 0; font-size: 11.5px; color: #64748b; }
+  .issue-explorer .issue-boundary, .issue-explorer .issue-note { margin-top: 1rem; padding-left: .85rem; border-left: 2px solid var(--color-issue-200); }
+  .issue-explorer .issue-boundary p, .issue-explorer .issue-note p { margin: 0; font-size: 12px; color: #475569; }
+  .issue-explorer .issue-observe { margin-top: 1.1rem; }
+  .issue-explorer .issue-observe ul { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+  .issue-explorer .issue-observe li { margin: 0; padding: .25rem .6rem; border: 1px solid #e2e8f0; border-radius: 5px; font-size: 11px; color: #475569; }
+  @media (max-width: 640px) {
+    .issue-explorer .issue-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+    .issue-explorer .issue-tabs button { gap: .35rem; padding: .65rem .5rem; font-size: 11.5px; }
+    .issue-explorer .issue-panel-header, .issue-explorer .issue-content { padding: .9rem; }
+    .issue-explorer .issue-panel h3 { font-size: 14px !important; }
+    .issue-explorer .issue-example { padding: .7rem; }
+  }
+</style>

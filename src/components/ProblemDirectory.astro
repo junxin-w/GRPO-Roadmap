@@ -1,0 +1,84 @@
+---
+import {topics} from '../data/problem-topics';
+const icons = [
+  'M4 20 11 13 17 13 22 8 M11 13 11 7 16 2 M11 13 5 7 M16 2h-4m4 0v4M22 8h-4m4 0v4M5 7h4m-4 0v4',
+  'M2 20 10 6l4 7 3-5 6 12H2ZM10 6V2h6l-2 2 2 2H10M7 12l3 2 3-2',
+  'M3 12h18 M6 8V3m-2 2 2-2 2 2 M18 16v5m-2-2 2 2 2-2 M12 6v12',
+  'M3 3h6v6H3zM15 3h6v6h-6zM9 16h6v6H9zM6 9v3h12V9m-6 3v4',
+  'M12 2 3 6v5c0 5 4 9 9 11 5-2 9-6 9-11V6ZM8 12l3 3 5-6',
+  'M3 5h18M3 10h12M3 15h8M3 20h13m1-5h5m-3-3 3 3-3 3',
+  'M1 12h5l3-8 5 16 3-8h6',
+  'M3 10a9 9 0 0 1 16-4l2 3m0-6v6h-6M21 14a9 9 0 0 1-16 4l-2-3m0 6v-6h6',
+  'M3 20v-7h4v7ZM10 20V4h4v16ZM17 20V9h4v11Z',
+];
+const aliases:Record<string,string> = {
+  A1:'entropy下降 熵下降', A2:'回答越来越像 解法都一样 重复回答', A3:'pass@8下降 pass@k下降 能力边界 解题覆盖 遗忘',
+  C1:'同分组 优势归零 frac_reward_zero_std', G3:'clip_ratio', F4:'没写完', H1:'logprob 训推不一致 训练推理差异 train inference mismatch 概率比尾部 截断重要性采样',
+  H4:'路由重放 router replay 专家路由 训推不一致', H2:'异步 版本滞后',
+  B3:'课程学习 难度调度 curriculum', C5:'负样本学习 W-REINFORCE 正负样本 PSR NSR',
+  E4:'多目标冲突 奖励冲突 主次奖励', F6:'过度反思 提前停止 过度思考 停不下来',
+  G6:'KL散度 KL约束 参考模型 策略漂移 K1 K3', I5:'长尾等待 部分采样 慢样本 卡住 GPU空闲',
+  I2:'采样预算 选题', I3:'采样预算 组大小',
+};
+const index = topics.flatMap(t=>t.branches.map(b=>({
+  id:b.id, title:t.title+' · '+b.name, href:t.href+'#'+b.id,
+  terms:[t.title,b.id,b.name,b.observation,...b.metrics,aliases[b.id]??'',...b.routes.flatMap(r=>[r.control,...r.methods.flatMap(m=>[m.name,m.change])])],
+})));
+---
+<section id="problems" class="bg-white scroll-mt-12" aria-labelledby="h-problems">
+  <div class="mx-auto max-w-6xl px-4 pt-5 pb-7 sm:px-6">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
+      <h2 id="h-problems" class="text-[19px] font-semibold tracking-tight text-slate-900">研究专题</h2>
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" aria-label="搜索专题、现象、指标或方法" placeholder="查现象、指标或方法" autocomplete="off" />
+      </label>
+    </div>
+    <div data-index={JSON.stringify(index)} aria-live="polite" hidden></div>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {topics.map((t,i)=><a class="topic" href={t.href}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icons[i]}/></svg>
+        <h3>{t.title}</h3><span>{t.code}</span>
+        <p>{t.question}</p>
+      </a>)}
+    </div>
+  </div>
+</section>
+<script>
+  const area=document.querySelector<HTMLElement>('#problems [data-index]')!;
+  const field=document.querySelector<HTMLInputElement>('#problems input')!;
+  const items:{id:string;title:string;href:string;terms:string[]}[]=JSON.parse(area.dataset.index!);
+  const clean=(s:string)=>s.toLowerCase().replace(/[\s·，。？、_-]/g,'');
+  function results(){
+    const query=clean(field.value);
+    area.hidden=!query;
+    area.replaceChildren();
+    if(!query)return;
+    const failed=/全错|全部答错|全部得零分|都答错/.test(query);
+    const guide:Record<string,string>=failed?{E2:'先看判分',F4:'排查截断',B1:'首次做对',C1:'利用错答',I3:'调整预算'}:{};
+    const matches=(t:string)=>clean(t).includes(query)|| (clean(t).length>=2&&query.includes(clean(t)));
+    const hits=failed?Object.keys(guide).map(id=>items.find(x=>x.id===id)!):items.filter(x=>x.terms.some(matches));
+    for(const hit of hits){
+      const a=document.createElement('a');
+      a.href=hit.href;
+      a.textContent=[guide[hit.id],hit.id,hit.title].filter(Boolean).join('  ');
+      area.append(a);
+    }
+    if(!hits.length)area.textContent='未找到匹配项，试试“熵下降”或“DAPO”。';
+  }
+  field.addEventListener('input',results);
+  window.addEventListener('pageshow',results);
+</script>
+<style>
+  .search{display:flex;align-items:center;gap:9px;color:#64748b;padding:8px 13px;border-radius:10px;border:1px solid #dce2ec;font-size:13px;background:#f8fafc;max-width:100%}
+  .search:focus-within{outline:2px solid #8ea7e3}
+  input{width:255px;max-width:58vw;outline:none}
+  .topic{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:1px solid #e0e6f0;border-radius:13px;padding:20px;color:#3855ac;transition:.2s;box-shadow:0 2px 4px #0f172a05}
+  .topic h3{font-size:16px;font-weight:650;color:#122244}
+  .topic span{font:600 13px ui-monospace,monospace;color:#7386ac}
+  .topic p{grid-column:1/-1;color:#526279;line-height:1.75;font-size:13px}
+  .topic:hover{border-color:#9aafe2;background:#f7faff;box-shadow:0 5px 15px #182f650c;transform:translateY(-2px)}
+  [data-index]:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;color:#526279;font-size:13px}
+  [data-index] :global(a){padding:9px 12px;color:#243974;background:#eef3ff;border-radius:8px}
+  [data-index] :global(a:hover){text-decoration:underline}
+</style>

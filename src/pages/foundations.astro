@@ -1,0 +1,27 @@
+---
+import { base } from '../site.mjs';
+import RLLessonLayout from '../layouts/RLLessonLayout.astro';
+import Foundations from '../content/foundations.mdx';
+
+const topics = [
+  {id:'why-rl', title:'为什么需要强化学习？'},
+  {id:'policies', title:'我们在改变模型的什么？'},
+  {id:'rewards', title:'怎样告诉模型什么算好？'},
+  {id:'values', title:'为什么需要价值和优势？'},
+  {id:'gradients', title:'优势怎样让模型学到东西？'},
+  {id:'ratios', title:'为什么要旧模型与裁剪？'},
+  {id:'kl-entropy', title:'为什么还要关注 KL 和熵？'},
+  {id:'grpo', title:'GRPO 改了哪一环？'},
+];
+---
+
+<RLLessonLayout
+  title="基础概念"
+  label="RL Foundations"
+  introduction="从“为什么需要强化学习”开始，看一条回答怎样变成模型的学习信号。"
+  description="从为什么需要强化学习出发，沿着解题、评价和模型更新，理解奖励、价值、优势、策略梯度、裁剪与 KL。"
+  topics={topics}
+  next={{href:`${base}/algorithm-families/`, title:'强化学习算法分类'}}
+>
+  <Foundations />
+</RLLessonLayout>

@@ -1,0 +1,377 @@
+{
+  "grpo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "DeepSeekMath：文本数学推理任务。",
+    "source": "https://arxiv.org/html/2402.03300v3",
+    "checked": "2026-11-07"
+  },
+  "dr-grpo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "文本数学推理与 R1-Zero 训练分析。",
+    "source": "https://arxiv.org/html/2503.20783",
+    "checked": "2026-11-07"
+  },
+  "dapo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "文本数学推理，包含 AIME 评测。",
+    "source": "https://arxiv.org/html/2503.14476v2",
+    "checked": "2026-11-07"
+  },
+  "gspo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "原始论文实验为 Qwen3 的文本数学与编程任务。",
+    "source": "https://arxiv.org/html/2507.18071v2",
+    "checked": "2026-11-07"
+  },
+  "cispo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "MiniMax-M1：文本数学、代码、工具使用及长上下文任务。",
+    "source": "https://arxiv.org/html/2506.13585v1",
+    "checked": "2026-11-07"
+  },
+  "sapo": {
+    "modalities": [
+      "text",
+      "vision"
+    ],
+    "evidence": "§5.1 文本数学推理；§5.2 Qwen3-VL 的文本与多模态训练，包含 MathVision 视觉评测。",
+    "source": "https://arxiv.org/html/2511.20347v2",
+    "checked": "2026-11-07"
+  },
+  "avspo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "文本数学推理与代码生成实验。",
+    "source": "https://arxiv.org/html/2605.21125v2",
+    "checked": "2026-11-07"
+  },
+  "is-grpo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "§4 文本数学推理实验，包含 GSM8K、MATH、AMC 与 AIME。",
+    "source": "https://arxiv.org/html/2601.23135v2",
+    "checked": "2026-11-07"
+  },
+  "vespo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "§4 文本数学推理与代码生成实验。",
+    "source": "https://arxiv.org/html/2602.10693v3",
+    "checked": "2026-11-07"
+  },
+  "capo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "文本数学推理与过程信用分配实验。",
+    "source": "https://arxiv.org/html/2508.02298v4",
+    "checked": "2026-11-07"
+  },
+  "gtpo": {
+    "modalities": ["text"],
+    "evidence": "在 Qwen2.5-7B 和 32B 上评估 AIME 2024、AIME 2025、MATH 500 文本数学推理。",
+    "source": "https://arxiv.org/html/2508.04349v6",
+    "checked": "2026-12-25"
+  },
+  "beyond-80-20": {
+    "modalities": ["text"],
+    "evidence": "Qwen3 系列在 AIME、AMC、MATH 等文本数学任务上的实验。",
+    "source": "https://arxiv.org/html/2506.01939v2",
+    "checked": "2026-12-26"
+  },
+  "grpo-vps": {
+    "modalities": ["text"],
+    "evidence": "MATH、AMC、MMLU-Pro 等文本推理任务。",
+    "source": "https://arxiv.org/html/2604.20659v1",
+    "checked": "2026-12-26"
+  },
+  "self-reset-policy-optimization": {
+    "modalities": ["text"],
+    "evidence": "文本数学、科学、常识推理与 LiveCodeBench 代码生成。",
+    "source": "https://arxiv.org/html/2605.25507v2",
+    "checked": "2026-12-26"
+  },
+  "signbalance": {
+    "modalities": ["text"],
+    "evidence": "MATH 训练后的数学推理评测与文本检索问答。",
+    "source": "https://arxiv.org/html/2609.04063v1",
+    "checked": "2026-12-26"
+  },
+  "progrs": {
+    "modalities": ["text"],
+    "evidence": "MATH、AIME、AMC、OlympiadBench 等文本数学推理任务。",
+    "source": "https://arxiv.org/html/2604.02341v2",
+    "checked": "2026-12-26"
+  },
+  "rubric-reward-hacking": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "医学与科学问答中的逐条判分和整体质量评审。",
+    "source": "https://arxiv.org/html/2605.12474v1",
+    "checked": "2026-12-26"
+  },
+  "imperfect-verifiers": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "文本数学推理任务中对比规则判分、模型复核与噪声校正。",
+    "source": "https://arxiv.org/html/2510.00915v5",
+    "checked": "2026-12-26"
+  },
+  "arm-ada-grpo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "常识与数学文本问答中的自适应推理。",
+    "source": "https://arxiv.org/html/2505.20258v2",
+    "checked": "2026-12-26"
+  },
+  "grpo-lead": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "数学文本推理中的正确率与生成长度对照。",
+    "source": "https://arxiv.org/html/2504.09696v2",
+    "checked": "2026-12-26"
+  },
+  "wapo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "文本推理中的正负优势梯度与策略熵实验。",
+    "source": "https://arxiv.org/pdf/2606.16154v1",
+    "checked": "2026-12-26"
+  },
+  "cis": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "数学文本任务中的训练与推理引擎偏差校正。",
+    "source": "https://arxiv.org/html/2609.32444v1",
+    "checked": "2026-12-26"
+  },
+  "areal": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "异步训练语言模型完成数学推理。",
+    "source": "https://arxiv.org/html/2505.24298v5",
+    "checked": "2026-12-26"
+  },
+  "exgrpo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "数学语言推理中的历史轨迹回放。",
+    "source": "https://arxiv.org/html/2510.02245v2",
+    "checked": "2026-12-26"
+  },
+  "greso": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "文本数学推理中对比动态采样与生成前筛选。",
+    "source": "https://arxiv.org/html/2506.02177v1",
+    "checked": "2026-12-26"
+  },
+  "vip": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "文本数学推理任务中的采样预算分配。",
+    "source": "https://arxiv.org/html/2602.01601v3",
+    "checked": "2026-12-26"
+  },
+  "fastrl": {
+    "modalities": [
+      "text",
+      "vision"
+    ],
+    "evidence": "Geometry3K 视觉几何推理和 MATH 纯文本数学推理均有训练对照。",
+    "source": "https://arxiv.org/html/2609.36932v3",
+    "checked": "2026-12-26"
+  },
+  "scope-rl": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "数学推理和知识问答的熵控制对照。",
+    "source": "https://arxiv.org/html/2510.08141",
+    "checked": "2026-12-26"
+  },
+  "staged-curriculum": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "GSM8K 文本数学题上的分阶段选题实验。",
+    "source": "https://arxiv.org/html/2610.13669",
+    "checked": "2026-12-26"
+  },
+  "psr-nsr": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "在 MATH、AIME 2025、AMC 2023 上评估文本推理。",
+    "source": "https://arxiv.org/html/2506.01347",
+    "checked": "2026-12-26"
+  },
+  "papo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "数学文本推理中的正确性和长度达标率对照。",
+    "source": "https://arxiv.org/html/2610.34862",
+    "checked": "2026-12-26"
+  },
+  "rollout-editing": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "数学、科学问答和代码生成中的推理长度实验。",
+    "source": "https://arxiv.org/html/2606.17890",
+    "checked": "2026-12-26"
+  },
+  "kl-regularization": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "数学推理、Countdown 与域外理科任务对照。",
+    "source": "https://arxiv.org/html/2512.21852",
+    "checked": "2026-12-26"
+  },
+  "r3": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "混合专家语言模型的数学推理训练。",
+    "source": "https://arxiv.org/html/2510.11370",
+    "checked": "2026-12-26"
+  },
+  "april": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "Qwen3 在三个数学训练集上的生成吞吐与解题准确率。",
+    "source": "https://arxiv.org/html/2509.18521",
+    "checked": "2026-12-26"
+  },
+  "gdpo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "文本工具调用、数学推理与代码生成任务的多奖励实验。",
+    "source": "https://arxiv.org/html/2601.05242v1",
+    "checked": "2026-11-07"
+  },
+  "clip-cov-kl-cov": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "原论文在文本推理任务上进行训练和评测。",
+    "source": "https://arxiv.org/html/2505.22617v1",
+    "checked": "2026-12-23"
+  },
+  "miner": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "论文实验包括文本数学推理与文本医学问答，未报告视觉输入实验。",
+    "source": "https://arxiv.org/html/2601.04731v2",
+    "checked": "2026-11-08"
+  },
+  "ngrpo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "Qwen2.5-Math-7B 在 MATH 上训练，评测文本数学推理。",
+    "source": "https://arxiv.org/html/2509.18851v1",
+    "checked": "2026-12-23"
+  },
+  "rl-zvp": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "Qwen3 在 MATH 和 DAPO-Math-17k 上训练，评测文本推理。",
+    "source": "https://arxiv.org/html/2509.21880v3",
+    "checked": "2026-12-23"
+  },
+  "ebpo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "在 DAPO-Math-17K 上训练，使用文本数学推理评测。",
+    "source": "https://arxiv.org/html/2602.05165v3",
+    "checked": "2026-12-23"
+  },
+  "mdp-grpo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "在多约束文本指令上训练，通过 IFEval、FollowBench 和自建文本测试集评估指令遵循能力。",
+    "source": "https://arxiv.org/html/2606.06058v1",
+    "checked": "2026-12-24"
+  },
+  "qae": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "原论文在文本推理任务上进行训练和评测。",
+    "source": "https://arxiv.org/html/2509.22611v2",
+    "checked": "2026-12-23"
+  },
+  "dra-grpo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "原论文在文本推理任务上进行训练和评测。",
+    "source": "https://arxiv.org/html/2505.09655v5",
+    "checked": "2026-12-23"
+  },
+  "pass-at-k": {
+    "modalities": [
+      "text",
+      "vision"
+    ],
+    "evidence": "论文表 2 为文本任务，表 3 为 MathVision、MMMU 多模态评测。",
+    "source": "https://arxiv.org/html/2508.10751v1",
+    "checked": "2026-12-23"
+  },
+  "scaf-grpo": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "原论文在文本推理任务上进行训练和评测。",
+    "source": "https://arxiv.org/html/2510.19807v2",
+    "checked": "2026-12-23"
+  },
+  "hint": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "原论文在文本推理任务上进行训练和评测。",
+    "source": "https://arxiv.org/html/2510.09388v3",
+    "checked": "2026-12-23"
+  },
+  "luffy": {
+    "modalities": [
+      "text"
+    ],
+    "evidence": "原论文在文本推理任务上进行训练和评测。",
+    "source": "https://arxiv.org/html/2504.14945v5",
+    "checked": "2026-12-23"
+  }
+}

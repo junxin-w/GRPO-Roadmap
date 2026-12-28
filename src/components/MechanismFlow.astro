@@ -1,0 +1,21 @@
+---
+interface Props { title: string; steps: {label:string; detail:string}[]; caption:string; }
+const {title, steps, caption}=Astro.props;
+---
+<figure class="mechanism-flow not-prose" aria-label={title} data-mechanism-flow>
+  <p class="flow-title">{title}</p>
+  <ol>{steps.map(step=><li><strong>{step.label}</strong><span>{step.detail}</span></li>)}</ol>
+  <figcaption>{caption}</figcaption>
+</figure>
+<style>
+  .mechanism-flow { margin: 1.4rem 0; padding: 1.1rem; border: 1px solid #b9c9ef; border-radius: 10px; background: #f6f8fd; }
+  .flow-title { margin: 0 0 .9rem; color: #1e2958; font-size: 13px; font-weight: 600; }
+  .mechanism-flow ol { display: flex; gap: 1.2rem; padding: 0; margin: 0; list-style: none; }
+  .mechanism-flow li { position: relative; flex: 1; min-width: 0; padding: .8rem; border: 1px solid #dae2f7; border-radius: 7px; background: white; }
+  .mechanism-flow li:not(:last-child)::after { content: '→'; position: absolute; right: -1.05rem; top: 40%; color: #6180d4; }
+  .mechanism-flow strong, .mechanism-flow span { display: block; }
+  .mechanism-flow strong { font-size: 12px; color: #24326f; }
+  .mechanism-flow span { margin-top: .4rem; font-size: 11px; color: #475569; line-height: 1.7; }
+  .mechanism-flow figcaption { margin-top: .8rem; font-size: 11px; color: #64748b; line-height: 1.7; }
+  @media(max-width:640px) { .mechanism-flow ol { flex-direction: column; gap: 1.3rem; } .mechanism-flow li:not(:last-child)::after { content:'↓'; top:auto; right:50%; bottom:-1.2rem; } }
+</style>
