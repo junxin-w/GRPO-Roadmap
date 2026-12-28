@@ -3,6 +3,7 @@ import { parse } from 'parse5';
 import { base } from '../src/site.mjs';
 import { topics } from '../src/data/problem-topics.ts';
 import { ALGORITHMS } from '../src/data/research.ts';
+import catalog from '../src/data/grpo-issues.json' with { type: 'json' };
 
 const files = new Set(readdirSync('dist', { recursive: true }).map(f => f.replaceAll('\\', '/')));
 const pages = new Map();
@@ -35,9 +36,16 @@ for (const file of files) {
   }
 }
 
+const grpo = 'methods/grpo/index.html';
+const grpoLinks = new Set(links.filter(([file]) => file === grpo).map(([, url]) => url));
+for (const issue of catalog.issues) {
+  if (!pages.get(grpo)?.has('grpo-issue-' + issue.id)) errors.add('Missing GRPO case ' + issue.id);
+}
 for (const method of ALGORITHMS) links.push(['index.html', base + '/methods/' + method.slug + '/']);
 for (const topic of topics) {
-  for (const b of topic.branches) links.push(['index.html', topic.href + '#' + b.id]);
+  for (const url of [topic.href, ...topic.branches.map(b => topic.href + '#' + b.id)]) {
+    if (!grpoLinks.has(url)) errors.add('Missing GRPO topic link ' + url);
+  }
 }
 for (const [file, link] of links) {
   const url = new URL(link, origin + base + '/' + file);

@@ -1,16 +1,18 @@
 ---
 import { base } from '../../site.mjs';
 import { topics } from '../../data/problem-topics';
+import catalog from '../../data/grpo-issues.json';
 
 // 已分享的历史链接只做跳转。
 export function getStaticPaths() {
-  const destinations = {
-    'zero-advantage': 'C1', 'difficulty-bias': 'C2', exploration: 'A',
-    'length-bias': 'F1', truncation: 'F4', 'hard-clipping': 'G3',
-    'credit-assignment': 'D', 'multi-reward': 'E3', 'off-policy': 'H',
+  const destinations: Record<string, string> = {
     'data-sampling': 'I', 'reward-design': 'E', 'optimization-objective': 'G',
     'training-stability': 'G', 'training-efficiency': 'I', 'evaluation-generalization': '',
   };
+  // Cases about several branches should open the full topic tree.
+  for (const { id, branches } of catalog.issues) {
+    destinations[id] = branches.length === 1 ? branches[0] : branches[0][0];
+  }
   return Object.entries(destinations).map(([id, target]) => {
     const topic = topics.find(t => t.code === target[0]);
     const branch = target.length > 1 ? target : '';

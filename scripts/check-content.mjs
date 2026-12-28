@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ALGORITHMS, pageKindOf, sectionsFor } from '../src/data/research.ts';
 import { topics } from '../src/data/problem-topics.ts';
+import catalog from '../src/data/grpo-issues.json' with { type: 'json' };
 
 const ROOT = process.cwd();
 const issues = [];
@@ -66,6 +67,15 @@ for (const a of ALGORITHMS) {
 if (!topics.length || new Set(topics.map(t => t.code)).size !== topics.length ||
     new Set(topics.map(t => t.slug)).size !== topics.length) {
   throw new Error('研究专题为空或编号、路径重复');
+}
+const caseIds = new Set();
+for (const issue of catalog.issues) {
+  const matches = topics.filter(t => issue.branches.length &&
+    issue.branches.every(id => t.branches.some(b => b.id === id)));
+  if (!issue.id || caseIds.has(issue.id) || matches.length !== 1) {
+    throw new Error('GRPO 案例编号重复或分支未指向同一专题 ' + issue.id);
+  }
+  caseIds.add(issue.id);
 }
 for (const topic of topics) {
   if (!topic.branches.length) throw new Error('缺少现象 ' + topic.code);

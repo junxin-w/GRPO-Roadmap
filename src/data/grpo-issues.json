@@ -24,6 +24,7 @@
   "issues": [
     {
       "id": "zero-advantage",
+      "branches": ["C1"],
       "label": "同分组信号消失",
       "area": "组内比较",
       "evidence": "公式可推导",
@@ -54,6 +55,7 @@
     },
     {
       "id": "length-bias",
+      "branches": ["F1"],
       "label": "回答长度偏置",
       "area": "损失聚合",
       "evidence": "公式分析与实验观察",
@@ -89,6 +91,7 @@
     },
     {
       "id": "difficulty-bias",
+      "branches": ["C2"],
       "label": "题目权重偏置",
       "area": "优势归一化",
       "evidence": "公式分析 · 收益存在条件",
@@ -124,6 +127,7 @@
     },
     {
       "id": "exploration",
+      "branches": ["A1", "A2"],
       "label": "探索收缩与熵下降",
       "area": "采样与裁剪",
       "evidence": "特定训练设置中的观察",
@@ -159,6 +163,7 @@
     },
     {
       "id": "hard-clipping",
+      "branches": ["G3"],
       "label": "硬裁剪丢失信号",
       "area": "更新门控",
       "evidence": "公式分析与实验观察",
@@ -194,6 +199,7 @@
     },
     {
       "id": "off-policy",
+      "branches": ["H2", "H3"],
       "label": "离策略更新不稳定",
       "area": "概率比与数据复用",
       "evidence": "离策略 / 长回答设置",
@@ -229,6 +235,7 @@
     },
     {
       "id": "truncation",
+      "branches": ["F4"],
       "label": "截断奖励噪声",
       "area": "奖励与长度上限",
       "evidence": "训练设置引入的问题",
@@ -258,6 +265,7 @@
     },
     {
       "id": "credit-assignment",
+      "branches": ["D1", "D3", "D4"],
       "label": "步骤归因粗糙",
       "area": "结果监督",
       "evidence": "结果监督的局限",
@@ -293,6 +301,7 @@
     },
     {
       "id": "multi-reward",
+      "branches": ["E3"],
       "label": "多奖励信号混合",
       "area": "多目标扩展",
       "evidence": "多奖励设置中的分析",

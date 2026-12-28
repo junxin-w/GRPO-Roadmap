@@ -1191,7 +1191,7 @@ export const CORE_SECTIONS = [
     num: '02',
     title: 'GRPO Problems & Causes',
     titleZh: 'GRPO 问题分析',
-    hint: '选择一个问题，理解它的现象、产生原因、适用边界与观察信号。',
+    hint: '按研究专题查看训练现象、问题分支和推导示例。',
   },
 ] as const;
 

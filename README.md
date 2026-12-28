@@ -1,8 +1,8 @@
 # GRPO Roadmap
 
-[在线阅读](https://junxin-w.github.io/GRPO-Roadmap/) · [GRPO 九问](https://junxin-w.github.io/GRPO-Roadmap/methods/grpo/#issues) · [交互式研究树](https://junxin-w.github.io/GRPO-Roadmap/#problems) · [论文目录](https://junxin-w.github.io/GRPO-Roadmap/reading-list/)
+[在线阅读](https://junxin-w.github.io/GRPO-Roadmap/) · [GRPO 问题分析](https://junxin-w.github.io/GRPO-Roadmap/methods/grpo/#issues) · [交互式研究树](https://junxin-w.github.io/GRPO-Roadmap/#problems) · [论文目录](https://junxin-w.github.io/GRPO-Roadmap/reading-list/)
 
-从 GRPO 的训练机制出发，分析问题成因，比较不同改进方法。本站保留了 Research Notes 的强化学习栏目，包括 GRPO 九问、9 个研究专题、42 个问题分支、50 篇算法正文和论文目录。
+从 GRPO 的训练机制出发，分析问题成因，比较不同改进方法。首页和 GRPO 问题分析共用 9 个研究专题、42 个问题分支。可以从分支进入研究树，也可以在专题下阅读原有九问的推导与示例。另有 50 篇算法正文和论文目录。
 
 例如，在「优势估计」中选择「C1 同分组信号消失」，可以查看全对或全错时的优势变化，再沿研究树对比引入虚拟奖励、区分全对组掌握程度等方法。
 
